@@ -1,0 +1,18 @@
+# Ys II, 2: out of the basement, into the abandoned mine; two chests; the man at the door sends him to the elder, then the door opens (scene 4)
+wait 200
+exit 0
+exit 3
+save shrine
+exit 2
+save mine
+chest 58 69
+save chest1
+expect 2AC3+40
+chest 99 74
+expect 2AC2+01
+talk 81 93
+save man
+expect 2AC8+80
+exit 3
+exit 0
+wait 60

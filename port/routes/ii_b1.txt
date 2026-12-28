@@ -1,0 +1,25 @@
+# Ys II: buying at Guido's, putting it on (gold from port/gold.lua)
+wait 320
+door 92 17
+wait 160
+pick 1
+wait 50
+pick 1
+wait 260
+press right - -
+save ask
+press a - - - -
+wait 100
+save bought
+expect 2C41=C4
+press b - - -
+wait 40
+press b - - -
+wait 40
+press b - - -
+leave
+press select - a - - - right - - a - - -
+save equipment
+press b - - b - - b - -
+wait 60
+save dressed

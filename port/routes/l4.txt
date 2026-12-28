@@ -1,0 +1,18 @@
+# floor 11: the mantis (armour 85), its two chests
+wait 40
+exit 25
+save f25
+go 17 30
+save room
+chest 17 25         # the door at the top: this wakes it
+boss 2AC6+01 3 27 33 35
+save beaten
+wait 300
+leave
+chest 17 25
+chest 13 15
+chest 21 15
+save treasure
+go 17 30
+exit 26
+save f26

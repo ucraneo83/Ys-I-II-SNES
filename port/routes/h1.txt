@@ -1,0 +1,18 @@
+# up out of the mines; the harmonica back to its owner in Minea, the books to Jeva, then the house by the tower
+wait 40
+expect 2AC2+08
+exit 7
+exit 6
+exit 1
+exit 0
+hand 18 29          # the silver harmonica
+talk 123 12
+leave
+save harmonica
+expect 2AC5+02
+talk 123 12
+leave
+save second
+expect 2AC2+10
+exit 1
+exit 2

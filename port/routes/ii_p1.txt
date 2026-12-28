@@ -1,0 +1,38 @@
+# Ys II, 1: a new game. Bernice gives the letter for Dr. Flair and money, a sword from Guido, through the house of Jira into the ruins
+wait 160
+door 95 33
+read 200
+save bernice
+leave
+save after
+expect 2AD0+08
+# Guido: the short sword (100), as in ii_b1
+door 92 17
+wait 160
+pick 1
+wait 50
+pick 1
+wait 260
+press right - -
+press a - - - -
+wait 100
+save bought
+press b - - -
+wait 40
+press b - - -
+wait 40
+press b - - -
+leave
+expect 2ABF+80
+press select - a - - - right - - a - - -
+press b - - b - - b - -
+wait 60
+save dressed
+# Jira's house: yes, he will go there
+door 24 29
+wait 160
+save jira
+pick 1
+wait 420
+save ruins
+expect 206D=01

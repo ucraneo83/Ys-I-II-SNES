@@ -1,0 +1,44 @@
+# Ys II, 4: through the divine area into the mine: the Pick Axe (27), with it through the rock, Dr. Flair gets the letter
+wait 200
+exit 9
+wait 100
+save mine9
+stairs 24 10 up
+stairs 31 81 up
+stairs 63 30 up
+stairs 100 50 up
+stairs 77 110 up
+stairs 7 110 up
+stairs 33 110 up
+stairs 25 65 up
+save part20
+chest 121 91
+expect 2AC3+01
+save pickaxe
+stairs 106 89 up
+stairs 17 63 up
+stairs 7 98 up
+stairs 86 31 up
+stairs 43 9 up
+hand 0E 27
+go 85 48
+run up 10
+wait 60
+save rock
+read 200
+use
+wait 60
+save blow
+read 200
+expect 2AC7+10
+save open
+stairs 85 45 up
+save flairs_part
+talk 113 120
+read 500
+save flair
+expect 2AC8+02
+expect 2AC8+20
+stairs 107 118 up
+wait 60
+save back

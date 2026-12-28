@@ -1,0 +1,18 @@
+# Ys II, 8: Dr. Flair makes the medicine (38), Lilia's mother gets it, outside Lilia herself (picture scene)
+wait 60
+expect 2AC4+02
+expect 2AC2+80
+talk 122 10
+read 1200
+save medicine
+expect 2AC6+80
+door 95 33
+leave
+save given
+expect 2AC8+10
+wait 1900
+save lilia
+expect 2AC8+08
+exit 3 0
+wait 60
+save shrine

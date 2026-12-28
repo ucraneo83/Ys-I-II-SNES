@@ -1,0 +1,19 @@
+# floor 25: through the mirrors to the two demons (armour 119)
+wait 40
+stairs 61 135
+stairs 88 161
+stairs 106 183
+stairs 62 163
+save room
+chest 10 133        # the door: this wakes them
+boss 2AC7+40 9 135 32 143
+save beaten
+wait 300
+leave
+chest 10 133
+go 10 126
+chest 10 11         # the last door: the amulet opens it
+wait 100
+save last_door
+exit 53
+save top

@@ -1,0 +1,37 @@
+# name session from to      (frames; one scene each)
+field2  session_20261021_235328 7200 8740       # first field, scene 1
+plains  session_20261021_235328 16510 17540     # scene 2
+plains2 session_20261021_235328 17670 19400     # scene 2
+minea   session_20261021_235328 12125 13000     # scene 0, townspeople
+shrine  session_20261021_235328 5035 5700       # scene 54
+rare1   session_20261017_181314 28440 28900     # scene 1: an enemy meets ground that only the hero may enter
+rare2   session_20261017_181314 100380 100700   # scene 4: the same, 24 times
+store   session_20261017_181314 3900 4700       # Minea -> Rosetty's shop (65) and its choices
+clinic  session_20261021_235328 9340 9540       # Minea -> hospital (67)
+pim     session_20261021_235328 11940 12150     # Minea -> trading shop (64)
+bar     session_20261021_235328 12970 13150     # Minea -> bar (68)
+jeva    session_20261021_235328 6560 6760       # Zepik -> Jeva's house (71)
+elder   session_20261021_235328 16300 16530     # Zepik -> the elder's house (70)
+book    session_20261021_235328 29240 31240     # Zepik -> the elder's house: she reads a book; wide windows open over the portrait, one as high as the text
+feena   session_20261017_181314 97500 98300     # shrine: Feena is found, her large portrait beside the field
+armour  session_20261017_181314 4560 5040       # Minea -> Dios' armour shop (66)
+sara    session_20261017_181314 23300 24350     # Minea -> Sara (69) and her question
+tower   session_20261017_181314 56230 57500     # shrine -> the house in the tower file (72)
+load    session_20261021_235328 14312 14640     # menu, LOAD: a saved game on the mountain path
+wing    session_20261021_235328 19440 20060     # menu, INVENTORY: the item that brings him to a town
+item    session_20261021_235328 21700 21980     # menu, INVENTORY: another item into the hand
+save    session_20261021_235328 35900 36280     # menu, SAVE
+equip   session_20261017_181314 5150 5560       # Minea: menu, EQUIPMENT for the first time
+gear    session_20261017_181314 52120 52640     # shrine: EQUIPMENT, then INVENTORY
+gift    session_20261021_235328 24060 24480     # Minea: a talk, then "Adol gets the ..."
+chest   session_20261017_181314 50480 50900     # shrine: a chest
+door    session_20261020_205639 4560 5480       # shrine B2 (scene 5): a door opens and shuts again
+dark    session_20261102_212804 3730 4420       # mine 1F: walking in the dark
+boss10  session_20261017_181314 70250 71240     # shrine, scene 3: the end of the first boss, he dissolves, the door opens
+dark8   session_20261021_214858 10060 10900     # mine, scene 8: the dark, every tile
+dark0   session_20261021_214858 9912 10060      # mine, scene 8: he has just come in and stands: the light as a plain circle
+boss12  session_20261021_214858 124350 125350   # mine, scene 9: the end of the boss, he dissolves
+last0   session_20261023_000904 70560 71500     # scene 53: the last fight begins
+last1   session_20261023_000904 73080 74000     # scene 53: the room turns into space, the fight up to his death
+last    session_20261023_000904 75500 77200     # scene 53: the same once more, the floor falls away under the hits
+win     session_20261023_000904 77600 79400     # scene 53: the last boss is beaten, what follows

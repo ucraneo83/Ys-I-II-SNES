@@ -1,0 +1,18 @@
+# floor 23: a hidden door; the battle sword; up to floor 25
+wait 40
+exit 50
+save f50
+go 14 36
+run right 60
+wait 200
+leave
+save hidden
+expect 2AD2+40
+stairs 19 31
+chest 36 55
+save battle_sword
+expect 2ABF+08
+stairs 52 50
+exit 51
+exit 52
+save f52

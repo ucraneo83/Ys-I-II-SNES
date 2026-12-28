@@ -1,0 +1,28 @@
+# Ys II, 5: from Dr. Flair back to the ruins: the wand (1F) at the statue gives the magic, the strange thing (18) for the medicine
+wait 200
+expect 2AC8+20
+stairs 74 44 up
+stairs 48 21 up
+stairs 80 30 up
+stairs 18 98 up
+stairs 14 110 up
+stairs 70 109 up
+stairs 109 50 up
+stairs 56 31 up
+stairs 39 85 up
+exit 4 2
+exit 2 1
+save ruins
+go 114 30
+run up 10
+wait 60
+save statue
+read 700
+save magic
+expect 2AC8+40
+go 62 36
+read 400
+save strange
+expect 2AC2+80
+exit 4 0
+wait 60

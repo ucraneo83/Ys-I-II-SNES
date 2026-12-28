@@ -1,0 +1,7 @@
+# new game without skipping its beginning
+1640 RUN
+1646 -
+1960 RUN
+1966 -
+2450 RUN
+2456 -

@@ -1,0 +1,25 @@
+# with the gold back to Minea for the long sword, and down again to B2
+wait 40
+exit 54
+exit 2
+exit 1
+exit 0
+door 96 55          # Rosetty: LONG-SWORD, 2000
+pick 2
+pick 1
+pick 0
+leave
+press select - a - - right - -
+save equipment
+press b - b -
+wait 60
+expect 2C71=01
+save dressed
+exit 1
+exit 2
+exit 54
+exit 3
+exit 4
+exit 5
+wait 60
+save b2

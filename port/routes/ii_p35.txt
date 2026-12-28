@@ -1,0 +1,32 @@
+# Ys II, 35: to the top of the belfry (scene 30), the last bell; then the barrier is gone from the Dreaming Stone Idol (1D)
+wait 60
+stairs 76 104 up
+stairs 122 6 up
+save b1
+stairs 3 87 up
+stairs 59 14 down
+stairs 101 81 down
+stairs 84 52 up
+stairs 120 39 up
+stairs 47 87 up
+stairs 11 30 down
+stairs 120 70 up
+stairs 54 87 up
+stairs 22 38 up
+save b2
+stairs 87 104 up
+go 17 61
+run up 10
+save bell0
+read 1400
+read 1400
+save bell1
+read 1400
+read 1400
+save bell2
+read 1400
+save bell3
+expect 2ACA+08
+stairs 47 71 up
+wait 60
+save out

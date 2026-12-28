@@ -1,0 +1,12 @@
+# floor 8: the trap, and the jail
+wait 40
+exit 21 1
+save f21
+go 17 81
+press down down down
+wait 200
+save trap
+wait 500
+save jail
+leave
+save jail2

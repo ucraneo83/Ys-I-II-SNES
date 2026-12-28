@@ -1,0 +1,25 @@
+# Ys II, 15: the ice (scene 11): mirror (19), Misty Ice Drops (29), with them over the gap, 1A, to scene 12
+wait 60
+chest 33 95
+read 200
+expect 2AC4+40
+save drops
+stairs 66 2 up
+hand 10 29
+go 78 117
+save gap
+use
+read 500
+save bridge
+expect 2AC7+01
+run left 90
+save over
+stairs 58 112 up
+stairs 48 32 left
+chest 20 115
+read 200
+expect 2AC2+20
+stairs 17 112 up
+exit 12 0
+wait 60
+save scene12

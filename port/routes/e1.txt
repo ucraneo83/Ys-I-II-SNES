@@ -1,0 +1,29 @@
+# out of the shrine with the treasure: Jeva reads the books, armour in Minea, then to the mines
+wait 40
+hand 1B 2E          # the mask off his face (Ruby): with it nobody opens the door
+exit 3
+exit 54
+exit 2
+door 108 34         # Jeva
+leave
+save jeva
+exit 1
+exit 0
+door 13 55          # Sara
+leave
+save sara
+door 112 55         # Dios: PLATE-ARMOR, 2000
+pick 1
+pick 2
+pick 1
+pick 0
+pick 0
+leave
+press select - a - - down - down - right - -
+save equipment
+press b - b -
+wait 60
+exit 1
+exit 6
+wait 60
+save mines

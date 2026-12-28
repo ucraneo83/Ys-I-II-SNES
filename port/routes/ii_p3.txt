@@ -1,0 +1,16 @@
+# Ys II, 3: from the village (after the man at the door): the elder, back into the ruins, the door opens
+wait 200
+go 52 22
+talk 52 19
+read 200
+save elder
+expect 2AC7+04
+exit 3
+exit 2
+talk 81 93
+read 100
+expect 2AC8+01
+save opens
+exit 4
+wait 100
+save scene4

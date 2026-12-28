@@ -1,0 +1,42 @@
+# Ys II, 10: the third, fourth and fifth book (scenes 6 and 7)
+wait 60
+count 2AC6 3F 4
+stairs 28 52 up
+stairs 6 82 up
+stairs 16 28 up
+stairs 92 20 up
+exit 6 0
+stairs 14 35 up
+go 21 71
+run up 60
+read 2000
+save given3
+count 2AC6 3F 3
+stairs 21 95 down
+stairs 72 5 up
+go 69 71
+run up 60
+read 2000
+save given4
+count 2AC6 3F 2
+stairs 69 95 down
+exit 9 2
+stairs 115 34 up
+stairs 98 20 up
+stairs 10 28 up
+stairs 16 78 up
+stairs 29 42 up
+stairs 80 30 up
+stairs 18 98 up
+stairs 14 110 up
+exit 7 0
+stairs 76 28 up
+go 21 55
+run up 60
+read 2000
+save given5
+count 2AC6 3F 1
+stairs 21 79 down
+exit 9 3
+wait 60
+save out5

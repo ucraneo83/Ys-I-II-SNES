@@ -1,0 +1,13 @@
+# Ys II, 14: with all books returned and both spells the priest opens the way to the ice (scene 11)
+wait 60
+expect 2AC1+10
+stairs 29 5 up
+go 21 103
+run up 60
+read 2500
+save priest
+expect 2AC7+20
+stairs 21 127 down
+exit 11 0
+wait 60
+save ice

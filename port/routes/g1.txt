@@ -1,0 +1,23 @@
+# silver armour on, up to the first field for the silver sword, and down again to train
+wait 40
+press select - a - - down - down - right - right - -
+save armour
+press b - b -
+wait 60
+expect 2C73=03
+exit 8
+exit 7
+exit 6
+exit 1
+chest 62 104        # the tree at 62,105 gives the silver sword to him who has the seed
+save sword
+expect 2ABF+10
+press select - a - - up - up - right - right - -
+save equipment
+press b - b -
+wait 60
+expect 2C71=03
+save dressed
+exit 6
+wait 60
+save mine

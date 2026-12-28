@@ -1,0 +1,39 @@
+# Ys II, 19: the leaf (26) in the ash; Kudo tells the truth only to a monster (spell 16), then gives the earrings (34)
+wait 60
+expect 2AD1+01
+stairs 37 121 left
+go 30 122
+read 300
+expect 2AC3+02
+save leaf
+stairs 31 54 right
+stairs 70 10 right
+exit 15 0
+stairs 36 11 left
+stairs 0 121 left
+stairs 70 42 right
+exit 17 0
+save bridge
+talk 91 8
+read 400
+save kudo1
+press select - a - - - down - - down - - down - - right - - right - - right - - right - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=04
+talk 91 8
+read 1500
+save kudo2
+expect 2ACB+20
+press select - a - - - down - - down - - down - - left - - left - - left - -
+save menu
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=00
+talk 91 8
+read 600
+save kudo3
+expect 2AC5+08
+exit 15 1
+wait 60
+save out

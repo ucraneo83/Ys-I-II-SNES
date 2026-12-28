@@ -1,0 +1,16 @@
+# Ys II, 26: the password opens the gate (scene 20)
+wait 60
+expect 2ACB+02
+expect 2C74=04
+exit 19 2
+exit 20 0
+go 75 73
+run up 20
+read 1400
+read 1400
+read 1000
+save gate
+expect 2ACC+10
+exit 19 1
+wait 60
+save out

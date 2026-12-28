@@ -1,0 +1,20 @@
+# floor 18: the Evil Ring opens the door to Reah; she gives what Luta Gemma needs
+wait 40
+go 7 158
+press select - a - - down - down - down - - right - right - right - -
+save ring
+press b - b -
+wait 30
+chest 7 154
+wait 60
+save door
+press select - a - - left - left - left - -
+save ring_off
+press b - b -
+chest 7 142         # Reah
+leave
+wait 60
+save reah
+expect 2AC4+20
+exit 42 1
+save bridge

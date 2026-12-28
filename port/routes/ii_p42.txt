@@ -1,0 +1,26 @@
+# Ys II, 42: the Cleria Sword in his hand; Dalles (scene 31)
+wait 60
+expect 2AC5+40
+press select - a - - - right - - right - - right - - right - - right - -
+save swords
+press a - - b - - b - - b - -
+wait 60
+save dressed
+exit 31 0
+wait 200
+go 5 24
+run up 60
+read 200
+save gate
+go 5 13
+read 1300
+save speech
+read 1000
+save dalles
+boss 2AD2+10 2 7 32 13
+save beaten
+read 1200
+save after
+stairs 17 6 up
+wait 60
+save behind

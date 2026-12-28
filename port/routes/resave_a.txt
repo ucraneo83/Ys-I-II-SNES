@@ -1,0 +1,7 @@
+wait 260
+press select - down down down down a - - -
+save menu
+press a - - - -
+save saved
+press b - b - b -
+wait 90

@@ -1,0 +1,29 @@
+# Ys II, 36: down again to the idol (1D), out of the belfry and to the Goddesses (scene 35)
+wait 60
+expect 2ACA+08
+stairs 120 100 up
+stairs 93 37 up
+stairs 67 87 up
+chest 90 72
+read 300
+save idol
+expect 2AC2+04
+stairs 77 66 up
+stairs 59 30 down
+stairs 29 87 up
+stairs 120 47 down
+stairs 120 52 up
+stairs 101 69 up
+stairs 11 14 down
+stairs 18 87 up
+stairs 95 31 down
+exit 26 10
+open 46
+stairs 8 39 down
+stairs 17 41 down
+exit 35 0
+wait 60
+save castle
+exit 26 4
+wait 60
+save out

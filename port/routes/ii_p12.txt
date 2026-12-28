@@ -1,0 +1,25 @@
+# Ys II, 12: Jira's basement (scene 1): the bell opens the way to scene 8, the sixth book
+wait 60
+expect 2AC2+10
+door 24 29
+wait 160
+pick 1
+wait 420
+hand 03 1B
+wait 30
+use
+read 400
+save rung
+expect 2AC7+80
+exit 8 0
+save scene8
+stairs 95 16 up
+go 21 55
+run up 60
+read 2000
+save given6
+count 2AC6 3F 0
+stairs 21 79 down
+exit 1 1
+wait 60
+save out6

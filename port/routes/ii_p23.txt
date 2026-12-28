@@ -1,0 +1,31 @@
+# Ys II, 23: Ramia village: Maria's father, Hadat, Evan; as a goon (spell 16) through the gate of Solomon Shrine
+wait 60
+talk 76 33
+read 900
+talk 51 8
+read 900
+expect 2ACC+08
+door 43 32
+leave
+save hadat
+expect 2AC3+10
+door 68 11
+leave
+talk 51 8
+read 900
+save guard
+expect 2ACD+40
+stairs 53 4 up
+press select - a - - - down - - down - - down - - right - - right - - right - - right - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=04
+go 15 58
+run up 20
+read 900
+save gate
+run up 60
+save up
+exit 19 0
+wait 100
+save shrine

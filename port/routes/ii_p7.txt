@@ -1,0 +1,28 @@
+# Ys II, 7: behind the boss the flower (2E), then home: Dr. Flair makes the medicine (38), Lilia's mother gets it
+wait 60
+expect 2AD1+02
+go 36 49
+read 400
+save flower
+expect 2AC4+02
+open 42
+stairs 18 47 up
+stairs 25 28 up
+exit 9 4
+stairs 98 20 up
+stairs 10 28 up
+stairs 16 78 up
+stairs 29 42 up
+stairs 80 30 up
+stairs 18 98 up
+stairs 14 110 up
+stairs 70 109 up
+stairs 109 50 up
+stairs 56 31 up
+stairs 39 85 up
+exit 4 2
+exit 2 1
+exit 3 1
+exit 0 1
+wait 60
+save home

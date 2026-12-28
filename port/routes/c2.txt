@@ -1,0 +1,7 @@
+# too weak for B2: earn gold on B1, then up to the ground floor
+wait 40
+exit 4
+go 100 100
+gold 2600 100 100
+exit 3
+wait 60

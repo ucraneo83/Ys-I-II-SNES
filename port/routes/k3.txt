@@ -1,0 +1,19 @@
+# the jail: the prisoner, then the wall
+wait 40
+leave
+chest 4 40          # the prisoner, from below
+leave
+save prisoner
+expect 2AC6+80
+go 16 42
+touch 16 38
+wait 60
+wait 30
+leave
+save wall
+expect 2AD2+80
+exit 10
+wait 60
+save cellar
+exit 11
+save free

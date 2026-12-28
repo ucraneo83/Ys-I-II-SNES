@@ -1,0 +1,22 @@
+# floor 15: through the mirrors to the silver armour, then to the stairs behind them
+wait 40
+exit 35
+stairs 27 50
+stairs 18 119
+stairs 8 119
+stairs 82 22
+save room
+chest 52 28
+save armour
+expect 2AC0+04
+press select - a - - down - down - - right - right - right - -
+save dressed
+press b - b -
+wait 60
+stairs 55 27
+stairs 27 50
+stairs 32 94
+stairs 62 78
+stairs 104 86
+exit 38
+save f38

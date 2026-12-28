@@ -1,0 +1,15 @@
+# down to Luta Gemma on floor 14; he makes the amulet
+wait 40
+exit 31 2
+stairs 65 72
+exit 30 3
+exit 29 2
+exit 30 0
+exit 31 0
+chest 92 28
+leave
+wait 60
+save luta
+expect 2AC5+40
+exit 30 2
+save out

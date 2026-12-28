@@ -1,0 +1,39 @@
+# Ys II, 9: the first book goes back to its priest (scene 4)
+wait 60
+expect 2AC8+08
+exit 2 0
+exit 4 0
+go 29 11
+save block
+run up 60
+save up
+stairs 29 5 up
+save chamber
+go 21 103
+run up 60
+read 500
+save given1
+count 2AC6 3F 5
+read 1500
+stairs 21 127 down
+exit 9 0
+stairs 24 10 up
+stairs 31 81 up
+stairs 63 30 up
+stairs 100 50 up
+stairs 77 110 up
+stairs 7 110 up
+stairs 7 98 up
+stairs 73 30 up
+exit 5 0
+stairs 25 112 up
+save chamber2
+go 21 135
+run up 60
+read 2000
+save given2
+count 2AC6 3F 4
+stairs 21 159 down
+exit 9 1
+wait 60
+save out2

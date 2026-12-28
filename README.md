@@ -1,0 +1,53 @@
+# Ys I & II for the SNES
+
+A port of *Ys Book I & II* (PC-Engine CD / TurboGrafx-CD, 1989) to the Super Nintendo, a console this version never came out on.
+
+**There is no ROM and no game data here.** You make the ROMs on your own computer from your own disc: the original's program is translated
+to the SNES's processor while building, its maps, pictures, music and cutscenes are converted, and SNES code written for this project replaces everything
+that touched the PC-Engine's hardware. The finished ROMs contain the game, which belongs to its owners: please do not pass them on or ask for them.
+
+## State
+Both games are complete, from the opening to the ending, as two ROMs of 8 MB: `Ys Book I.sfc` and `Ys Book II.sfc`. All towns, fields, houses, shops, menus,
+saved games, enemies, bosses, magic, cutscenes, the title screen, the sound effects, and the CD's music and speech, compressed inside the cartridge.
+
+A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full, and in Book II its
+experience was raised.
+
+Good to know:
+* You see 256 of the original's 288 dots in width, at the original size. The rest of the screen is a larger status area.
+* The CD's music is mono and compressed, in Book II more tightly than in Book I.
+* The busiest scenes run a little slower than on the console.
+* Spoken scenes that have no text in the original have none here either.
+* Fights, prices and experience are the original's.
+
+What is different from the console, besides the screen: the game also saves by itself when you enter a new place, no loading from CD, the status area always shows place, level, strength,
+defence and the item in your hand, and the title menu has a line NPC STEPS (ORIGINAL or CALM) that slows the leg movement of people in the towns.
+
+## Playing
+The cartridge is an 8 MB ExLoROM. It runs in Snes9x, also in RetroArch. Emulators that do not know this kind of cartridge will not run it; it has not been tried on a real console.
+
+| Button | |
+|---|---|
+| D-pad | walk; fight by running into enemies |
+| A | talk; in Book II also magic |
+| B | use the item in your hand |
+| X or SELECT | menus: gear, items, status, saving |
+| START | skips a cutscene |
+
+## Optional: the CD's own sound (MSU-1)
+Everything the ROMs have as compressed sound - music, speech, the sound of the cutscenes - can also play from files with the CD's own recordings in stereo. The ROMs need none of them: without the files, or for a piece whose file is missing, the sound comes from the cartridge.
+After the build, from your own disc: `python3 tools/msu_pack.py ~/ys/msu "release/Ys Book I" "Ys Book I"` (227 MB) and `YS_BOOK=2 python3 tools/msu_pack.py ~/ys/msu "release/Ys Book II" "Ys Book II"` (393 MB). The files (`Ys Book I.msu`, `Ys Book I-3.pcm`, ...) all belong
+in one folder with the ROM, which has to have the same name and must not be zipped. Snes9x plays them, also in RetroArch. Like the ROMs they contain the game's music: they are not for passing on.
+
+## Building
+On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book I & II.chd"`. What has to be installed and what happens: [docs/BUILD.md](docs/BUILD.md).
+
+## How it works
+[docs/PORT.md](docs/PORT.md) (the translated logic, drawing, sound, tests), [docs/YS2.md](docs/YS2.md) (what is different in Book II), [docs/FORMATS.md](docs/FORMATS.md) (the original's data).
+
+`src` SNES program, `port` translator, its lists of replacements, tests against the original, the scripted player and its routes, `tools` converters and build, `test` further tests.
+
+## Credits and licence
+What this project adds was built with Claude, from Anthropic, under the maintainer's supervision, and is under the [MIT licence](LICENSE).
+It could not exist without Fabiano Gelain's [PCERecomp](https://github.com/Fabiano-Gelain/PCERecomp) and [YsRecomp](https://github.com/Fabiano-Gelain/YsRecomp) (MIT), and uses
+PVSnesLib with WLA DX, and Mesen. Who made what: [docs/CREDITS.md](docs/CREDITS.md). The licence does not cover the game: *Ys* belongs to its owners, and this project has no connection with them.

@@ -1,0 +1,16 @@
+# back over the bridge and down through the mirrors to Luta Gemma
+run right 60
+exit 41 2
+exit 40 1
+exit 39 1
+exit 38 1
+exit 35 2
+save mirrors
+stairs 45 67
+stairs 106 53
+stairs 55 78
+stairs 91 59
+exit 34 1
+exit 33 1
+exit 32 1
+save f32

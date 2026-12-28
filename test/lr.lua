@@ -1,0 +1,5 @@
+-- L and R do nothing in a player's game (no mark of the tests; YS_SCENE is not used): title away, new game, then both buttons -> the scene has to stay
+local ram, f, st, since = emu.memType.snesWorkRam, 0, 1, 0; local V = {}; for l in io.lines(os.getenv("YS_VARS")) do local k, v = l:match("(%S+) (%d+)"); V[k] = tonumber(v) end; local seen, key = {}, nil
+emu.addEventCallback(function() f = f + 1; local on = emu.read(0x1B7D, ram) ~= 0; key = nil; if f < 3600 then if f % 50 < 6 then key = "start" end else local s = emu.read(V.scene, ram); seen[s] = (seen[s] or 0) + 1; local t = f % 80; key = t < 6 and "r" or t >= 40 and t < 46 and "l" or nil end
+  if f == 4600 then local t = {}; for s, n in pairs(seen) do t[#t + 1] = s .. ":" .. n end; local o = io.open(os.getenv("YS_OUT"), "w"); o:write("L and R for 1000 pictures: scenes seen " .. table.concat(t, " ") .. (#t == 1 and " - right" or " - WRONG") .. "\n"); o:close(); emu.stop(0) end end, emu.eventType.endFrame)
+emu.addEventCallback(function() emu.setInput({start = key == "start", l = key == "l", r = key == "r"}, 0) end, emu.eventType.inputPolled)

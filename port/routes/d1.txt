@@ -1,0 +1,29 @@
+# shrine B2: the keys, the hidden door, both doors, the chest that wakes the centipede
+wait 40
+chest 47 7
+hand 04 17          # the Mask of Eyes: it shows the hidden door at 28,123
+chest 109 53
+level 9 106 33       # the centipede has armour 27: strength 26 does nothing to it
+save level9
+chest 10 110
+chest 84 112
+save chests
+go 17 58
+hand 0F 23
+chest 17 55         # door
+expect 2ACA+04
+hand 10 24
+chest 17 23         # door
+expect 2ACA+02
+save doors
+chest 5 8           # this wakes it (no text)
+boss 2AC6+04 3 7 30 14
+save beaten
+wait 300
+leave
+chest 5 8            # now it opens
+save treasure
+hand 04 17          # the mask again, for the hidden door
+exit 4
+wait 60
+save up

@@ -1,0 +1,9 @@
+-- goes with play.lua: pictures that come late between YS_A and YS_B, and where the program is at that moment (own symbols) -> late.txt
+local ram, f, o = emu.memType.snesWorkRam, 0, io.open(os.getenv("YS_OUT") .. "/late.txt", "w"); local A, B = tonumber(os.getenv("YS_A")), tonumber(os.getenv("YS_B")); local V = {}; for l in io.lines(os.getenv("YS_VARS")) do local k, v = l:match("(%S+) (%d+)"); V[k] = tonumber(v) end
+local S = {}; for l in io.lines(os.getenv("YS_SYM")) do local b, a, k = l:match("^(%x+):(%x+) (%S+)$"); if k and not k:match("^_") then S[#S + 1] = {tonumber(b .. a, 16), k} end end; table.sort(S, function(a, b) return a[1] < b[1] end)
+local I = {}; for _, s in ipairs(S) do I[s[2]] = s[1] end
+local name; name = function(p) local lo, hi = 1, #S; while lo < hi do local m = (lo + hi + 1) // 2; if S[m][1] <= p then lo = m else hi = m - 1 end end; return S[lo][1] >> 16 == p >> 16 and S[lo][2] or p >= 0x800000 and p < 0xA00000 and name(p - 0x800000) or string.format("%06X", p) end
+local late, at, C, T, n = 0, "", {}, {}, 0
+emu.addMemoryCallback(function() local s = emu.getState(); local sp = s["cpu.sp"]; at = name(emu.read(sp + 4, ram) << 16 | emu.read(sp + 3, ram) << 8 | emu.read(sp + 2, ram)) end, emu.callbackType.exec, I.Nmi | 0x800000, I.Nmi | 0x800000, emu.cpuType.snes, emu.memType.snesMemory)
+emu.addEventCallback(function() f = f + 1; local l = emu.read(V.late, ram) | emu.read(V.late + 1, ram) << 8; if f >= A and f <= B and l ~= late then n = n + l - late; C[at] = (C[at] or 0) + 1; T[#T + 1] = f end; late = l
+  if f == B then local q = {}; for k, v in pairs(C) do q[#q + 1] = {v, k} end; table.sort(q, function(a, b) return a[1] > b[1] end); o:write(n .. " late pictures\n"); for i = 1, math.min(14, #q) do o:write("  " .. q[i][1] .. " " .. q[i][2] .. "\n") end; o:write(table.concat(T, " ") .. "\n"); o:close(); emu.stop(0) end end, emu.eventType.endFrame)

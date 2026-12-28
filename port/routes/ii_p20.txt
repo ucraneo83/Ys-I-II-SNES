@@ -1,0 +1,39 @@
+# Ys II, 20: with the earrings (34) he hears the prisoner behind the wall (scene 16); the Blue Orb (30) frees him
+wait 60
+expect 2AC5+08
+stairs 37 105 left
+stairs 70 72 right
+stairs 31 121 right
+exit 14 1
+stairs 72 102 left
+stairs 35 54 left
+stairs 1 9 left
+exit 16 0
+stairs 1 89 left
+stairs 37 56 left
+chest 6 104
+read 200
+expect 2AC5+80
+save orb
+stairs 126 105 right
+stairs 70 9 right
+stairs 32 24 right
+hand 1A 34
+go 122 121
+go 124 121
+read 1500
+save voice
+use
+read 1500
+save heard
+expect 2ACB+08
+hand 21 30
+go 120 121
+go 124 121
+use
+read 1800
+save given
+expect 2ACB+10
+stairs 1 121 left
+wait 60
+save out

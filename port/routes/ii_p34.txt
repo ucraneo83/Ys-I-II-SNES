@@ -1,0 +1,13 @@
+# Ys II, 34: the fifth boss (scene 46) and into the belfry (scene 30)
+wait 60
+stairs 105 78 up
+exit 46 0
+wait 200
+save boss
+boss 2AD2+20 2 6 32 14 fire
+save beaten
+wait 200
+exit 26 9
+exit 30 0
+wait 100
+save belfry

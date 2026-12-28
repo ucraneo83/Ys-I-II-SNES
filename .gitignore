@@ -1,0 +1,19 @@
+# what is made from the disc never goes into the repository
+/release/
+/reference/
+*.sfc
+*.smc
+*.srm
+*.pcm
+*.msu
+*.chd
+*.cue
+*.iso
+*.bin
+*.brm
+*.pickle
+*.png
+*.ppm
+*.wav
+*.mp4
+__pycache__/

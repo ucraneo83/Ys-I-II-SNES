@@ -1,0 +1,15 @@
+# too weak for Dark Fact's fireballs (26 life each, up to six at once): back for one more level
+wait 40
+exit 52 1
+go 10 126
+go 10 136
+stairs 24 134
+level 35 30 165
+save strong
+stairs 88 161
+stairs 106 183
+stairs 62 163
+go 10 136
+go 10 14
+exit 53
+save top

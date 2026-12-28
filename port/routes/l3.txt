@@ -1,0 +1,13 @@
+# the silver sword on; training on floor 10 for the mantis (armour 85)
+wait 40
+press select - a - - right - right - right - -
+save sword1
+press b - b -
+wait 60
+expect 2C71=03
+exit 23
+go 65 50
+strength 88 65 50
+save strong
+exit 24
+save f24

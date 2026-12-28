@@ -1,0 +1,14 @@
+# floors 17-18: the battle shield; over the bridge to the back of floor 18
+wait 40
+exit 39
+chest 47 83
+chest 22 98
+save battle_shield
+expect 2AC0+40
+exit 40
+exit 41
+save f41
+exit 42
+save bridge
+exit 41 3
+save back

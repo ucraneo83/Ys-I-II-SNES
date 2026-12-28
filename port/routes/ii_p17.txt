@@ -1,0 +1,26 @@
+# Ys II, 17: with the shoes (25) in his hand up the slopes: back to scene 11 for the mirror (19), and again over both bridges
+wait 60
+expect 2AC3+04
+hand 0C 25
+stairs 10 112 up
+stairs 22 77 up
+stairs 116 116 up
+exit 11 1
+stairs 44 9 up
+go 68 117
+run right 80
+save bridge
+stairs 120 113 up
+chest 18 56
+read 200
+save mirror
+expect 2AC2+40
+stairs 66 2 up
+go 78 117
+run left 90
+stairs 58 112 up
+exit 12 0
+stairs 32 87 up
+stairs 69 116 up
+wait 60
+save back

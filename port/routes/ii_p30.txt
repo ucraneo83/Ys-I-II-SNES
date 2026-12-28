@@ -1,0 +1,22 @@
+# Ys II, 30: through the conference wing (scene 23) to scene 28: the key (33), and back to scene 19
+wait 60
+expect 2AC3+20
+stairs 18 45 down
+exit 19 1
+exit 21 0
+exit 23 1
+stairs 110 59 up
+stairs 93 4 up
+save wing
+exit 28 1
+chest 121 10
+read 200
+save key33
+expect 2AC5+10
+exit 23 2
+stairs 107 16 up
+stairs 79 12 down
+exit 21 2
+exit 19 2
+wait 60
+save out

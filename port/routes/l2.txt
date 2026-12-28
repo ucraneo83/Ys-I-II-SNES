@@ -1,0 +1,16 @@
+# with the necklace in hand past the trap; the silver sword
+wait 40
+exit 17
+exit 18
+exit 19
+exit 20 1
+exit 21 1
+save f21
+exit 22
+save f22
+exit 23
+chest 65 46         # the silver sword
+save sword
+expect 2ABF+10
+exit 24
+save f24

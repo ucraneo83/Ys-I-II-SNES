@@ -1,0 +1,29 @@
+# Ys II, 25: the two guards of the conference room (scene 23) fall to the fire; inside, as a goon with the earrings (34), the password
+wait 60
+expect 2ACB+04
+hand 1A 34
+exit 23 1
+press select - a - - - down - - down - - down - - left - - left - - left - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=00
+go 43 103
+press up - a - a - a - a - a - a - a - a - a -
+save one
+go 45 103
+press up - a - a - a - a - a - a - a - a - a -
+save two
+stairs 44 97 up
+press select - a - - - down - - down - - down - - right - - right - - right - - right - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=04
+save room
+go 16 40
+read 1500
+save meeting
+expect 2ACB+02
+stairs 7 43 down
+exit 21 2
+wait 60
+save out

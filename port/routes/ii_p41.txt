@@ -1,0 +1,23 @@
+# Ys II, 41: the refuge: the pendant (31); with it through the last door in scene 19 to the way to Dalles (scene 28)
+wait 60
+expect 2ABF+04
+exit 27 2
+talk 5 94
+read 1300
+read 1100
+save pendant
+expect 2AC5+40
+exit 29 2
+exit 25 1
+stairs 20 30 down
+stairs 97 63 up
+stairs 106 45 down
+stairs 19 106 up
+exit 24 1
+stairs 75 4 up
+exit 19 14
+stairs 76 8 up
+stairs 37 25 up
+exit 28 0
+wait 60
+save out

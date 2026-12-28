@@ -1,0 +1,4 @@
+-- beside the scripted player (YS_MSU=): a test aid that saves hours of fighting: his experience is raised to YS_EXP once (the game itself then gives him the levels), gold to YS_GOLD
+local f, d = 0, false; local ram = emu.memType.snesWorkRam; local e, g = tonumber(os.getenv("YS_EXP") or "0"), tonumber(os.getenv("YS_GOLD") or "0")
+emu.addEventCallback(function() f = f + 1; if f == 420 and not d then d = true; local n = emu.read(0x2ABB, ram) | emu.read(0x2ABC, ram) << 8 | emu.read(0x2ABD, ram) << 16; if e > n then emu.write(0x2ABB, e & 255, ram); emu.write(0x2ABC, e >> 8 & 255, ram); emu.write(0x2ABD, e >> 16, ram) end
+  local h = emu.read(0x2C41, ram) | emu.read(0x2C42, ram) << 8; if g > h then emu.write(0x2C41, g & 255, ram); emu.write(0x2C42, g >> 8, ram) end end end, emu.eventType.endFrame)

@@ -1,0 +1,10 @@
+# Goban lets him into the tower: the secret staircase, first floor
+wait 40
+go 191 43
+door 191 39
+leave
+wait 60
+save staircase
+exit 11
+wait 60
+save tower

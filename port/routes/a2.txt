@@ -1,0 +1,24 @@
+# Minea: sword and armour with the first 1000 gold, and putting them on ("-" = a pause)
+door 96 55          # 65: Rosetty's weapon store
+pick 1              # SHORT-SWORD
+pick 1              # buy
+pick 0              # EXIT
+leave
+expect 2ABF+80
+door 112 55         # 66: Dios' armour shop
+pick 1              # BUY ARMOR
+pick 1              # CHAIN-ARMOR
+pick 1              # buy
+pick 0              # NO THANK YOU
+pick 0              # EXIT
+leave
+expect 2AC0+20
+press select - a - - right - down - down - right - -
+save equipment
+press b - b -
+wait 60
+save dressed
+expect 2C71=00
+expect 2C73=00
+exit 1
+wait 120

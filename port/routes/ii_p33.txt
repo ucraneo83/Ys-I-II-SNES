@@ -1,0 +1,24 @@
+# Ys II, 33: the dry canal (scene 29): the call from the shell, 39, the sword (04); the two Goddesses (scene 35)
+wait 60
+expect 2AD0+04
+go 125 14
+read 1200
+save shell
+expect 2ACC+02
+chest 121 100
+read 200
+save c39
+chest 10 123
+read 200
+save sword
+exit 26 1
+stairs 61 41 down
+exit 35 0
+save castle
+go 23 32
+read 1400
+read 1400
+save goddesses
+exit 26 4
+wait 60
+save out

@@ -1,0 +1,17 @@
+# floors 19-21: the battle armour
+wait 40
+exit 44
+chest 35 91
+save f44
+exit 45
+exit 46
+save f46
+exit 47
+exit 48
+save f48
+chest 45 7
+save battle_armour
+exit 47 1
+exit 46 1
+exit 49
+save f49

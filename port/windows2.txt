@@ -1,0 +1,30 @@
+# Ys II: name session from to      (frames; one scene each; found with ii_sessions.sh)
+ii_s0   session_20261025_200541 6460 6800       # Rance Village
+ii_h50  session_20261025_200541 6700 7000       # Rance -> house 50
+ii_h49  session_20261025_200541 7250 7700       # Rance -> house 49
+ii_h52  session_20261025_154039 4060 4330       # Rance -> house 52
+ii_s10  session_20261024_084643 3700 5300       # scene 10
+ii_s11  session_20261025_200541 3600 5200       # scene 11
+ii_s7   session_20261024_000647 3230 4650       # scene 7
+ii_s9   session_20261024_000647 4700 5950       # scene 9
+ii_s4   session_20261024_000647 6400 7900       # scene 4
+ii_s1   session_20261025_154039 4660 6300       # scene 1
+ii_s16  session_20261027_182704 3260 4900       # scene 16
+ii_s14  session_20261027_182704 7530 9100       # scene 14
+ii_s18  session_20261031_000404 3200 4900       # Ramia Village
+ii_s19  session_20261031_000404 7630 9200       # scene 19
+ii_s20  session_20261103_213911 7850 9400       # scene 20
+ii_s22  session_20261103_213911 10960 12500     # scene 22
+ii_s27  session_20261103_224821 8960 10060      # scene 27
+ii_s27b session_20261103_213911 3700 5300       # scene 27, another stretch
+ii_s56  session_20261017_161018 5420 8290       # scene 56: the way into Ys II
+ii_h48  session_20261023_230635 5300 5720       # Rance -> house 48
+ii_h53  session_20261027_182704 13200 13700     # scene 14 -> 53
+ii_h51  session_20261025_154039 16400 17050     # Rance -> house 51
+ii_s2   session_20261024_000647 10990 12500     # scene 2
+ii_s12  session_20261027_182704 11530 11820     # scene 12
+ii_s28  session_20261104_192718 12790 14500     # scene 28, the last area
+ii_s3   session_20261023_230635 17100 17400     # scene 3
+ii_s21  session_20261031_000404 25200 26170     # scene 21
+ii_s23  session_20261031_000404 26200 27700     # scene 23
+ii_s47  session_20261103_232204 24400 26300     # scene 47

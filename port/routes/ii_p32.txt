@@ -1,0 +1,40 @@
+# Ys II, 32: down to the control room of the canal (scene 27): the Sea Dragon door, the panel, the water runs out
+wait 60
+expect 2AC3+08
+open 47
+stairs 20 30 down
+stairs 97 63 up
+stairs 106 45 down
+stairs 19 106 up
+exit 24 1
+stairs 75 4 up
+exit 19 14
+stairs 76 8 up
+stairs 33 36 down
+stairs 17 40 down
+stairs 82 40 down
+exit 20 0
+stairs 61 94 up
+exit 27 1
+go 57 21
+save dragon
+run up 60
+read 300
+save opened
+go 60 6
+run up 20
+read 900
+save panel
+expect 2ACE+10
+go 56 19
+wait 300
+save water
+expect 2AD0+04
+wait 600
+save dry
+chest 71 39
+read 200
+save armour
+exit 29 2
+wait 60
+save out

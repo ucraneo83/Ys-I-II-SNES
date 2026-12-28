@@ -1,0 +1,22 @@
+# the dark mines: rings and things, the key, the door of the third boss
+wait 40
+chest 58 99
+chest 111 32
+chest 40 30
+save mine1
+exit 7
+chest 96 29
+chest 44 99
+chest 20 107
+save mine2
+exit 8
+chest 93 13         # the key
+chest 21 54
+save mine3
+hand 11 25
+chest 72 119
+expect 2ACA+01
+save door
+exit 9
+wait 60
+save before_boss

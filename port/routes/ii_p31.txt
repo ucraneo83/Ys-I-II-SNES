@@ -1,0 +1,32 @@
+# Ys II, 31: Lilia's key (22) opens the door in scene 19; the fourth boss (scene 47); with key 33 up to scene 29: the Sea Dragon key (24)
+wait 60
+expect 2AC5+10
+stairs 63 101 up
+save door22
+stairs 82 20 up
+exit 47 0
+wait 200
+save boss
+boss 2AD2+40 2 6 32 14 fire
+save beaten
+wait 200
+exit 19 12
+save statues
+stairs 30 25 up
+exit 24 0
+stairs 40 10 up
+exit 25 0
+stairs 45 28 down
+stairs 100 96 up
+stairs 111 13 down
+stairs 22 63 up
+exit 29 0
+save scene29
+talk 125 8
+read 1400
+read 900
+save figure
+expect 2AC3+08
+exit 25 1
+wait 60
+save out

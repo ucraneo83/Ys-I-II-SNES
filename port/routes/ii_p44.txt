@@ -1,0 +1,32 @@
+# Ys II, 44: the two Goddesses before the last door; Goban throws Adol the Silver Harmonica (36); its tune frees them
+wait 60
+expect 2ACF+40
+go 141 8
+run up 12
+read 1300
+save first
+read 1100
+expect 2AC5+02
+hand 1C 36
+save inhand
+use
+read 1300
+save tune
+read 1100
+save free
+go 149 8
+run up 12
+read 900
+save second
+expect 2ACF+08
+go 141 8
+run up 12
+read 1100
+save glow
+expect 2ACF+01
+talk 158 10
+read 1300
+save goban
+exit 34 4
+wait 60
+save out

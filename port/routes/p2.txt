@@ -1,0 +1,16 @@
+# floor 25: battle gear on; training for the two demons (armour 119)
+wait 40
+press select - a - - right - right - right - right - -
+press down - - right - right - right - right - -
+press down - - right - right - right - right - -
+save gear
+press b - b -
+wait 60
+stairs 61 135
+strength 131 30 165
+save strong
+stairs 29 176
+stairs 120 133
+exit 51
+exit 52
+save next

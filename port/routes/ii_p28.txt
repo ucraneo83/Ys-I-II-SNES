@@ -1,0 +1,32 @@
+# Ys II, 28: cursed: the Sacred Cup (2F, scene 22), Evan fills it, drinking gives his own form back
+wait 60
+expect 2ACC+20
+exit 22 0
+stairs 24 74 up
+press select - a - - - down - - down - - down - - left - - left - -
+save menu
+press a - - b - - b - - b - -
+wait 90
+expect 2C74=01
+save light
+chest 20 35
+read 200
+save cup
+expect 2AC4+01
+stairs 20 45 down
+exit 20 1
+exit 19 1
+exit 18 4
+stairs 16 78 down
+door 68 11
+leave
+save evan
+expect 2ACD+80
+hand 16 2F
+wait 60
+use
+read 900
+save human
+stairs 53 4 up
+wait 60
+save out

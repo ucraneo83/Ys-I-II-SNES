@@ -1,0 +1,34 @@
+# the first field up to level 3 and 600 gold, the shield, Sara, Zepik village, the shrine
+level 3 24 75
+save level3
+gold 600 24 75
+exit 0
+door 112 55         # Dios: BUY SHIELD, the first one
+pick 2
+pick 1
+pick 1
+pick 0
+pick 0
+leave
+expect 2ABF+04
+press select - a - - down - right - -
+save shield
+press b - b -
+wait 60
+expect 2C72=00
+door 13 55          # 69: Sara
+leave
+expect 2AC3+02
+save sara_done
+exit 1
+exit 2
+door 108 34         # 70: Jeva in Zepik village
+leave
+expect 2AC3+20
+door 36 17          # 71: the elder
+leave
+save zepik_done
+exit 54
+exit 3
+wait 60
+save shrine

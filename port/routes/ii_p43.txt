@@ -1,0 +1,41 @@
+# Ys II, 43: the spell of the shield (17) behind Dalles; into the core (scene 32)
+wait 60
+expect 2AD2+10
+chest 66 8
+read 200
+save shield
+expect 2AC1+01
+exit 32 0
+save core
+stairs 100 3 up
+save c2
+stairs 57 52 up
+save c4
+go 21 88
+read 600
+save c5
+go 47 103
+read 900
+save c6
+stairs 40 98 up
+save c7
+talk 100 120
+read 900
+save helper
+stairs 119 92 up
+save c8
+go 106 54
+talk 106 52
+read 1300
+save ring
+expect 2AC2+02
+wait 30
+hand 06 1E
+go 83 85
+use
+read 1000
+save barricade
+expect 2ACF+40
+stairs 77 53 up
+wait 60
+save out

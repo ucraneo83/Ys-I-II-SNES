@@ -1,0 +1,22 @@
+# Ys II, 18: the mirror shows the real door (scene 12), behind it the second boss (scene 43)
+wait 60
+expect 2AC2+40
+hand 0C 25
+go 6 56
+hand 01 19
+save before
+use
+read 500
+save door
+expect 2ACA+01
+exit 43 0
+wait 200
+save boss
+boss 2AD1+01 2 8 32 14 fire
+save beaten
+wait 200
+exit 12 13
+save behind
+exit 14 0
+wait 60
+save lava

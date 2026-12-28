@@ -1,0 +1,34 @@
+# Ys II, 40: down from the belfry; Sada is alive again and gives the Cleria Sword (05)
+wait 60
+expect 2ACE+40
+open 46
+stairs 120 100 up
+stairs 93 37 up
+stairs 67 87 up
+stairs 77 66 up
+stairs 59 30 down
+stairs 29 87 up
+stairs 120 47 down
+stairs 120 52 up
+stairs 101 69 up
+stairs 11 14 down
+stairs 18 87 up
+stairs 95 31 down
+exit 26 10
+press select - a - - - down - - down - - down - - left - - left - - left - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=00
+stairs 8 39 down
+stairs 17 41 down
+stairs 106 119 up
+exit 29 1
+exit 28 2
+talk 19 115
+read 1300
+read 1100
+save sada
+expect 2ABF+04
+exit 29 3
+wait 60
+save out

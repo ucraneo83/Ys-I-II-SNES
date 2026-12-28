@@ -1,0 +1,20 @@
+# one level more, then the third boss (armour 56)
+wait 40
+exit 7
+exit 8
+go 45 46
+strength 57 45 46
+save strong
+exit 9
+wait 40
+chest 31 28         # this wakes it
+boss 2AC6+02 16 25 40 34
+save beaten
+wait 300
+leave
+chest 31 28
+save treasure
+go 24 25
+press up up up - - -
+leave
+save door

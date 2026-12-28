@@ -1,0 +1,38 @@
+# Ys II, 11: the bell (1B) from the big cave behind the first boss, and home with it
+wait 60
+count 2AC6 3F 1
+open 42
+stairs 77 110 up
+stairs 7 110 up
+stairs 7 98 up
+stairs 73 30 up
+stairs 28 52 up
+stairs 6 82 up
+stairs 16 28 up
+exit 10 0
+stairs 50 22 up
+stairs 17 3 up
+chest 113 119
+read 200
+save bell
+expect 2AC2+10
+stairs 18 47 up
+stairs 25 28 up
+exit 9 4
+stairs 98 20 up
+stairs 10 28 up
+stairs 16 78 up
+stairs 29 42 up
+stairs 80 30 up
+stairs 18 98 up
+stairs 14 110 up
+stairs 70 109 up
+stairs 109 50 up
+stairs 56 31 up
+stairs 39 85 up
+exit 4 2
+exit 2 1
+exit 3 1
+exit 0 1
+wait 60
+save home

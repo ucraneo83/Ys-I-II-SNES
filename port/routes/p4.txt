@@ -1,0 +1,29 @@
+# the top of the tower: silver on, then Dark Fact (armour 123)
+wait 40
+press select - a - - left - -
+press down - - left - -
+press down - - left - -
+save silver
+press b - b -
+wait 60
+expect 2C71=03
+expect 2C72=03
+expect 2C73=03
+go 64 116
+run down 80
+wait 60
+save arena
+boss 2AC7+20 56 100 72 108
+save beaten
+wait 700
+leave
+save sixth_book
+expect 2AC2+01
+hand 0B 1F          # the sixth book
+save book_in_hand
+run b 4
+read 2600
+save closing
+press start -
+wait 500
+save title

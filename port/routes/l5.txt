@@ -1,0 +1,20 @@
+# floor 12: the silver shield; floors 13 and 14
+wait 40
+exit 27
+chest 30 33
+save shield
+expect 2AC0+80
+press select - a - - down - - right - right - right - -
+save dressed
+press b - b -
+wait 60
+stairs 17 89
+exit 28
+exit 29
+save f29
+exit 30 0
+save f30
+exit 31 0
+chest 92 28         # who stands there
+leave
+save person

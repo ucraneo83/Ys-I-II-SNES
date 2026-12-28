@@ -1,0 +1,22 @@
+# Ys II, 27: through the gate to Dalles, who casts his curse (Adol is a goon for good)
+wait 60
+expect 2ACC+10
+exit 20 0
+stairs 61 94 up
+save hall
+go 18 42
+read 1400
+read 900
+save dalles1
+go 18 39
+read 1400
+save dalles2
+go 18 33
+read 1400
+read 1000
+save dalles3
+expect 2ACC+40
+save cursed
+stairs 18 45 down
+wait 60
+save out

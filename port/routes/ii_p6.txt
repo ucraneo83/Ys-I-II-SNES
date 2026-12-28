@@ -1,0 +1,46 @@
+# Ys II, 6: back into the mine, with the fire to the lake: the first boss (scene 42), behind it the flower (2E)
+wait 200
+expect 2AC8+40
+expect 2AC2+80
+exit 9 0
+stairs 24 10 up
+stairs 31 81 up
+stairs 63 30 up
+stairs 100 50 up
+stairs 77 110 up
+stairs 7 110 up
+stairs 7 98 up
+stairs 73 30 up
+stairs 28 52 up
+stairs 22 86 up
+stairs 89 88 up
+stairs 43 112 up
+chest 58 73
+read 200
+expect 2AC1+20
+press select - a - - - down - - down - - down - - right - - a - -
+save magic
+press b - - b - - b - -
+wait 60
+expect 2C74=00
+press a
+wait 6
+save shot
+press b
+wait 6
+save shotb
+stairs 57 44 up
+stairs 50 98 up
+stairs 96 67 up
+stairs 6 82 up
+stairs 16 28 up
+exit 10 0
+stairs 50 22 up
+save before
+exit 42 0
+wait 200
+save boss
+boss 2AD1+02 2 6 32 12 fire
+save beaten
+exit 10 4
+wait 60

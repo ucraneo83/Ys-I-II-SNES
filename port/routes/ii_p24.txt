@@ -1,0 +1,20 @@
+# Ys II, 24: as a goon: the pass (35), past the guard of the meeting
+wait 60
+expect 2C74=04
+exit 21 0
+exit 23 1
+save north
+stairs 12 197 up
+talk 16 219
+read 1200
+save pass
+expect 2AC5+04
+stairs 6 255 down
+go 31 149
+run up 20
+read 900
+save guard
+expect 2ACB+04
+exit 21 2
+wait 60
+save out

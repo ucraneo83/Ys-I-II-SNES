@@ -1,0 +1,3 @@
+# from the ship to Minea and into the first field (the story up to there runs by itself)
+exit 1            # out of Minea to the field
+expect 206D=01

@@ -1,0 +1,16 @@
+# floor 13: the hammer (from the mantis' chest) at the pillar in the gallery
+wait 40
+exit 30
+hand 02 19
+save hammer
+go 104 9
+use up
+wait 300
+save pillar
+expect 2AD1+01
+hand 05 18
+exit 29
+exit 30 1
+save ring
+exit 31 1
+save f31

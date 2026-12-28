@@ -1,0 +1,26 @@
+# the shrine, ground floor: both chests, more strength, the locked door, the first boss
+wait 40
+stairs 88 54 up
+go 125 11           # chest
+press up up up - -
+leave
+expect 2AC4+02
+go 61 7             # chest
+press up up up - -
+leave
+hand 0E 22          # Shrine Key
+go 6 22             # the locked door
+press up up up - -
+leave
+expect 2ACA+20
+save door
+go 6 18
+press up up up up up up up
+save before_boss
+boss 2AC6+08 4 7 30 14      # Jenocres
+save beaten
+wait 200
+leave
+exit 4
+wait 60
+save floor_b1

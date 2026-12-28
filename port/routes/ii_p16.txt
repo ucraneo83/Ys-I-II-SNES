@@ -1,0 +1,25 @@
+# Ys II, 16: the frozen bridge (scene 12) is melted free with fire; over it to the shoes (25)
+wait 60
+expect 2AC7+01
+chest 48 55
+read 200
+save hawk
+stairs 32 87 up
+save room7
+go 109 120
+save frozen
+burn left 6000 2ACB+80
+save melted
+stairs 69 116 up
+chest 28 78
+read 200
+expect 2AC1+02
+stairs 11 29 up
+stairs 32 112 up
+chest 75 25
+read 200
+expect 2AC3+04
+save shoes
+stairs 65 28 left
+wait 60
+save out

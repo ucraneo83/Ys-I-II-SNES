@@ -1,0 +1,35 @@
+# Ys II, 38: as a goon back into the shrine: the lost Blue Orb (30) in the conference room (scene 23), with it to the Goddesses: the idol has both eyes
+wait 60
+expect 2ACB+01
+press select - a - - - down - - down - - down - - right - - right - - right - - right - -
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=04
+go 15 58
+run up 20
+read 900
+exit 19 0
+exit 21 0
+exit 23 1
+stairs 44 97 up
+save conference
+chest 17 11
+read 300
+save orb
+expect 2AC5+80
+stairs 7 43 down
+stairs 110 59 up
+stairs 93 4 up
+exit 28 1
+exit 29 3
+exit 26 1
+stairs 61 41 down
+exit 35 0
+go 23 11
+read 1300
+read 1100
+save goddess
+expect 2ACD+01
+exit 26 4
+wait 60
+save out

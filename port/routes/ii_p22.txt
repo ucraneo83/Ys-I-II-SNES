@@ -1,0 +1,17 @@
+# Ys II, 22: the third boss (scene 45) and on to Ramia village (scene 18)
+wait 60
+stairs 72 66 left
+stairs 37 89 left
+save door
+exit 45 0
+wait 200
+save boss
+boss 2AD2+80 2 6 32 14 fire
+save beaten
+wait 200
+exit 44 15
+save behind
+stairs 70 120 right
+exit 18 0
+wait 100
+save ramia

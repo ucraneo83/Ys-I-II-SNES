@@ -1,0 +1,19 @@
+wait 40
+press select - a - - right - right - -
+press down - down - - right - right - -
+press b - b -
+wait 60
+hand 04 17
+exit 14
+exit 15
+stairs 29 46
+save rasta1
+chest 5 84
+leave
+save rasta
+expect 2AC2+80
+stairs 21 67
+hand 05 18
+save necklace
+exit 16
+save f16

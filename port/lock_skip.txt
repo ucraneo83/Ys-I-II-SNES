@@ -1,0 +1,24 @@
+# addresses of the original's RAM that the logic test does not compare
+2000-201F   scratch of the zero page
+2040-2045   far call pointer
+20F0-20FF   BIOS
+2200-2615   BIOS
+2A97-2AA8   saved page registers
+2C2F-2C36   scroll values for the interrupt
+2C3D        new buttons (interrupt)
+31C4        interrupt
+2054-2055   place of a map cell in the original's window
+205A-205C
+2DC0-2E45   lines of the video map on their way
+3626-3649   map blocks to unpack
+2028-202C   map unpacker ($80:5000-$510F): not used here
+31C6-33C5
+2056-2059   cell last looked at: also set by the map drawing
+2027        our automatic save at the entrance of a scene (the original's own save routine, called more often)
+3087-30E1
+34C9-35E3   tiles of letters: ours are fixed
+3677-3677   (see 207D)
+2C51-2C52   banks of the tile set's tables: ours are flat, the pointers themselves are compared
+2C57
+319A-31BD   marks of the fades: ours are done by FadeStep
+2069-206A   address of the parameters behind a call: ours are resolved at build time

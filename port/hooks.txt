@@ -1,0 +1,168 @@
+# What is replaced when Ys I's program is translated (see translate.py). BB:AAAA = original bank and address.
+
+# --- places our program or the task list calls
+80:4274 root        # the scheduler: every task once
+80:4EAD root        # sorts the actors by height
+80:42D7 task        # idle
+80:4809 task 81:7167   # enemy
+81:7601 task        # Adol
+81:7E1D task        # camera, up/down
+81:7E27 task        # camera, left/right
+81:79F2 task        # frees the mask pictures of the frame before
+81:6D9C task        # a new scene
+81:6F0F task        # another place in the same scene
+82:781E task        # picture brighter
+82:7834 task        # darker
+82:7635 task        # buttons
+82:7333 task        # enemy gauge
+82:729D task        # life and gold count up and down
+
+80:5D22 root        # to the scene in $6D, $6E (our test buttons)
+80:499E root        # start of the program, up to the first scene
+80:49B9 inline nop ; next 49BC
+80:49F0 inline rts
+80:4045 native LoadFile        # file A from the disc
+80:4447 inline jsl ClearBlocks ; rts
+80:42AE inline jsl ClearTasks ; next 42B5
+83:A0E3 inline jsl ClearActors ; next A0EA
+83:A2A5 native ClearColours
+83:A228 skip                    # letters
+83:A1CC skip                    # tiles of the status area
+83:A2CB skip                    # window frames
+83:A365 skip                    # mask pictures
+83:A336 inline rts              # map blocks to unpack
+82:69A0 native ReadSave         # a saved game (src/menu.asm)
+82:69AD native WriteSave
+83:A474 inline jsl ReadAuto ; next A47D       # the start with a saved game
+83:A0C2 inline lda.b #$81 ; sta.b $2F ; inc a ; sta.b $30 ; lda.b #$86 ; sta.b $31 ; inc a ; sta.b $32 ; rts
+
+83:A11A inline jsl StartScene ; next A120       # 56, the harbour; the tests can choose another one
+
+# --- tasks and banks
+80:4290 inline lda.w $2736,x ; sta.b $26 ; lda.w $2706,x ; and.b #7 ; tay ; lda.w $0510,y ; pha ; rep #$20 ; .ACCU 16 ; txa ; lsr a ; bcs + ; lda.w $26A6,x ; bra ++ ; + ; lda.w $26D5,x ; ++ ; dec a ; pha ; sep #$20 ; .ACCU 8 ; lda.w $2A96 ; rtl
+80:435F inline phk ; pla ; and.b #$87 ; cmp.b #$83 ; bne + ; lda.b #$81 ; +
+80:4369 inline jsl FindTask ; next 436D
+80:54AA inline clc ; adc.b #$80 ; sta.w $2706,x ; rts
+80:44F8 skip                    # page registers: nothing to save, everything is always there
+80:451D skip
+80:453F inline ora.b #$80 ; rts
+80:4B51 inline ora.b #$80 ; tax ; lda.b #$83 ; rts
+80:4B5D skip
+
+# --- map cells: $56-$59 = cell, bit 0 of $4F = outside
+80:58EF native MapFirst
+80:5919 native MapNext
+80:592C native MapNext
+
+# --- BIOS
+80:5E06 native Sound
+80:5CDE native Song
+80:4242 native SongRepeat
+80:4244 native SongTrack       # X = 1: repeated, 3: once
+80:4265 native SongResume
+80:414D native VoicePlay       # A = number of the file (at the BIOS call it is the speed)
+80:5D04 native SongEnd
+
+# --- masks: 16x16 pictures of what covers a character
+81:7CBB inline jsl MaskAddr ; rts
+81:7CD0 inline jsl MaskAddr ; rts
+81:7BD2 native MaskRow
+81:7AA9 inline jsl DarkMask ; bcs + ; jsr L81_7AC8 ; + ; next 7AAC   # somebody wholly in the dark is covered: no look at every cell
+81:7AC8 root
+81:7B1C inline jsl MaskPair ; bcc + ; rts ; + ; jsl MaskCells ; next 7B28   # the original reads the two cells back from the video memory
+81:7ACB jumps 7B14,7AD8,7B05,7AF6,7AE5
+A0C:7529 jumps 7532,7542,7578       # the choices in two houses of Minea
+A0C:73EC jumps 73F3,7456
+
+81:77BE skip                    # the developers' display of positions
+
+# --- windows and text (src/window.asm)
+80:5523 native WinLineBuf      # words to the video map
+80:552B native WinLine
+80:55B9 native WinReadBuf      # and from it
+80:55C1 native WinRead
+81:60C2 native WinSave         # what a window covers
+81:60F5 native WinRestore
+81:6024 inline jsl WinFit ; lda.b $3E ; next 6026      # our field is 4 columns narrower
+81:62F8 native Glyph           # 8x16 letters
+81:6665 native Char8           # 8x8 letters
+81:6343 native Glyph16         # 16x16 letters of the console's own font: here the game's letters
+80:5A70 native ReadText        # the next byte of a text
+
+# --- drawing the SNES program does its own way
+81:6935 skip                    # map rows and columns
+81:695D skip
+81:6A82 skip                    # map blocks to unpack
+81:6AA9 skip
+82:7378 skip                    # gauges
+82:7037 skip                    # the life gauge and number
+
+# --- loading: areas, tiles and pictures come converted from the ROM
+82:7D11 native LoadArea        # file $2E49 from the disc
+82:7AF6 inline lda.b #1 ; sta.w DPAGE+frozen ; next 7B11    # LOAD, SAVE: the original shows a second page of its map with a copy of the picture; ours just stands still
+82:7B2F inline stz.w DPAGE+frozen ; next 7B3C
+82:7B57 inline rts
+82:6983 inline sta.w PREVQ ; jsr L82_70F1 ; next 698A       # the status area shows the saved game under the arrow (A = 5) or his own values
+82:698A inline jsl SaveShown ; jsr L82_6999 ; next 698C
+82:70EF inline stz.w DPAGE+preview ; lda.b #$0F ; next 70F1
+80:59DB skip                    # sound chip off and on
+80:59E2 skip
+80:507B native StreamStart     # packed bytes one by one: only the map of a portrait
+80:508C native StreamByte
+81:65CE inline jsl PanelClear ; lda.b $47 ; next 65D0
+81:6528 inline jsl PanelScroll ; lda.b $47 ; next 652A
+80:57A3 inline adc.b #$80 ; next 57A6
+80:56B9 native PackSize        # size of a packed block, in words
+80:56D1 native PutPictures     # unpack it to the video memory
+81:751E skip                    # equipment drawn over Adol: already in his pictures
+81:6EBF inline lda.b #$04 ; trb.b $82 ; rts   # place name on black
+81:691C skip                    # the whole map picture
+81:6A3A native SceneMap        # the map window: here ours is made
+81:6B21 task 80:42D7           # unpacks map blocks
+81:6EF6 skip                    # black window while a scene is made
+
+# --- later milestones
+A14:70CF inline lda.w $F0C2 ; jsl MapPut ; rts      # changes cells of the map (doors): the same routine in five areas (src/map.asm)
+A10:74DE inline lda.w $F4D1 ; jsl MapPut ; rts
+A16:6CF4 inline lda.w $ECE7 ; jsl MapPut ; rts
+A1A:7220 inline lda.w $F213 ; jsl MapPut ; rts
+A1C:6F34 inline jsl SkyRow ; rts      # the sky of the last fight, 36 cells of a row (the original reads them back, changes them, writes them)
+A1C:7087 inline lda.w $F07A ; jsl MapPut ; rts
+A10:6565 inline lda.w $E396 ; ldx.w $E397 ; jsl Dissolve ; next 659E      # a beaten boss dissolves: the same routine in five areas
+A12:67E1 inline lda.w $E612 ; ldx.w $E613 ; jsl Dissolve ; next 681A
+A14:67B7 inline lda.w $E5E8 ; ldx.w $E5E9 ; jsl Dissolve ; next 67F0
+A18:6411 inline lda.w $E242 ; ldx.w $E243 ; jsl Dissolve ; next 644A
+A1A:686D inline lda.w $E69E ; ldx.w $E69F ; jsl Dissolve ; next 68A6
+A12:744A native MaskFill
+80:4A01 inline jml Reset          # back to the title
+A12:7352 skip                   # clears a mask of the boss
+A12:6FC4 inline pha ; jsl F81_7786 ; pla ; jsl Light+$800000 ; rts      # the light in the dark mines: it recolours map cells around the hero (ys.asm)
+80:4BB4 native AreaEvent        # event code of the area, address in $44
+82:7719 inline lda.b #$20 ; sta.b $41 ; jsl F81_6019 ; next 7720      # the box of GAME OVER: 32 cells instead of 36, else its right side lies outside of our picture
+82:7720 inline jsl GameOver ; next 772F      # game over: its message; the status area adds PRESS START
+82:7853 native FadeStep         # colours at brightness $8B
+82:7363 native EnemyLife        # X = the enemy just hit
+82:733D inline jsl EnemyGone ; next 7343
+
+# --- additions
+81:6EA1 inline jsl AutoSave ; jmp L80_4030   # a scene has opened: the game's own save, in memory; after game over he comes back here
+
+# --- the main menu: the six entries of the table at 82:606E
+82:60F8 task                    # EQUIPMENT
+82:638D task                    # INVENTORY
+82:6583 task                    # STATUS
+82:67EB task                    # LOAD
+82:67E7 task                    # SAVE
+82:60AF task                    # SPEED
+82:6BA7 native DrawIcon
+82:66B7 inline pha ; cmp.b #$20 ; bne + ; lda.b #0 ; + ; sta.b $11 ; pla ; next 66B9      # saved games: $2000 on is the original's zero page, ours lies at 0
+82:670B inline cmp.b #$20 ; bne + ; lda.b #0 ; + ; sta.b $11 ; next 670D
+# --- large portraits beside the field (Feena, Reah, Dark Fact): our view goes to their side (Camera, PORTR)
+A10:743D inline sta.w $2EF8,y ; lda.b #1 ; sta.w $1B4A ; lda.b #0 ; rts
+A10:7455 inline stz.w $1B4A ; rts
+A18:6B64 inline sta.w $2EF8,y ; lda.b #2 ; sta.w $1B4A ; lda.b #0 ; rts
+A18:6B7C inline stz.w $1B4A ; rts
+A1C:7109 inline sta.w $2EF8,y ; lda.b #1 ; sta.w $1B4A ; lda.b #0 ; rts
+A1C:7121 inline stz.w $1B4A ; rts
+# --- after the sixth book the original loads its film and Ys II: not built yet, so a closing line and back to the start
+A1C:6169 inline lda.b #$02 ; sta.b $3F ; lda.b #$00 ; sta.b $40 ; lda.b #$24 ; sta.b $41 ; lda.b #$10 ; sta.b $42 ; jsl F81_6019 ; jsl EndYs1 ; - ; jsr L80_4024 ; lda.w $222D ; and.b #$08 ; beq - ; jml Restart

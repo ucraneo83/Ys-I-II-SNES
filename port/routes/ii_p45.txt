@@ -1,0 +1,18 @@
+# Ys II, 45: armed for the last boss: the Cleria Sword, the spell of the shield (17), the ring of the Goddess (1E) in his hand; into scene 33
+wait 60
+expect 2ABF+04
+hand 06 1E
+press select - a - - - down - - down - - down - - right - - right - - right - - right - - right - -
+save magic
+press a - - b - - b - - b - -
+wait 60
+expect 2C74=05
+exit 33 0
+wait 200
+save arena
+boss 2AD2+08 3 3 32 15
+save beaten
+read 1500
+save after
+wait 200
+save where

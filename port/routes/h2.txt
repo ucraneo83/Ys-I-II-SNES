@@ -1,0 +1,11 @@
+# Jeva reads the books and sends him to Goban; Feena; then the house by the tower
+wait 40
+go 108 38
+door 108 34         # Jeva and Feena
+pick 2              # Feena
+pick 1              # Jeva
+pick 1              # "Refuse the offer": then he speaks of the tower
+leave
+save jeva
+expect 2AC5+04
+go 108 38

@@ -1,0 +1,36 @@
+# Ys II, 46: after the win: scene 34, up to the Goddesses and everybody; they speak one after the other, then the ending begins by itself (YS_FILM_END=1: films are on)
+wait 60
+expect 2AD2+08
+save hall
+go 17 37
+run up 40
+read 2400 3 16
+save s1
+read 2400 3 16
+save s2
+read 2400 3 16
+save s3
+read 2400 3 16
+save s4
+read 2400 3 16
+save s5
+read 2400 3 16
+save s6
+read 2400 3 16
+save s7
+read 2400 3 16
+save s8
+read 2400 3 16
+save s9
+read 2400 3 16
+save s10
+read 2400 3 16
+save s11
+read 2400 3 16
+save s12
+read 900 3 16
+save film1
+wait 2400
+save film2
+wait 1200
+save film3

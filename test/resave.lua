@@ -1,0 +1,5 @@
+-- beside the scripted player (YS_MSU=): YS_SCENE = begin there (not with YS_CONT); every second what makes a scene look and act as it does: tables of the sprite classes, colours of the dark, phase, tasks -> resave.bin (the last one counts)
+local f, V = 0, nil; local ram = emu.memType.snesWorkRam; for l in io.lines(os.getenv("YS_VARS")) do local v = l:match("^start (%d+)"); if v then V = tonumber(v) end end; local cont = os.getenv("YS_CONT")
+emu.addEventCallback(function() f = f + 1; if f < 40 and not cont then emu.write(V, tonumber(os.getenv("YS_SCENE")) + 1, ram) end
+  if f % 60 == 0 and f > 200 then local t = {}; local function r(a, b) for k = a, b do t[#t + 1] = string.char(emu.read(k, ram)) end end; r(0x6D, 0x6D); r(0x2E4C, 0x2E73); r(0x3192, 0x3195); r(0x31BF, 0x31BF); local n = 0; for k = 0x18, 0x2F do if emu.read(0x2676 + k, ram) ~= 0 then n = n + 1 end end; t[#t + 1] = string.char(n)
+    local g = io.open(os.getenv("YS_OUT") .. "/resave.bin", "wb"); g:write(table.concat(t)); g:close() end end, emu.eventType.endFrame)

@@ -1,0 +1,13 @@
+# into the house by the tower: Goban
+wait 40
+go 108 38
+wait 20
+hand 00 14          # the potion
+wait 30
+save potion
+exit 54
+wait 40
+save path
+door 191 39
+wait 200
+save house

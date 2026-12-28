@@ -1,0 +1,19 @@
+# floor 16: the rock boss (armour 89) and its two chests
+wait 40
+exit 37
+save f37
+go 45 38
+save room
+chest 45 30         # the door at the top: this wakes it
+boss 2AC7+80 32 31 60 45
+save beaten
+wait 300
+leave
+chest 45 30
+chest 41 20
+chest 49 20
+save treasure
+expect 2AC4+04
+go 45 38
+exit 36
+save out

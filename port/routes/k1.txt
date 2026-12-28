@@ -1,0 +1,25 @@
+# Darm Tower, floors 1-8
+wait 40
+exit 12
+exit 13
+chest 11 8
+chest 6 12
+chest 23 8
+chest 28 12
+save chests
+exit 12
+exit 11
+exit 14
+exit 15
+save f15
+exit 16
+exit 17
+chest 47 39
+save f17
+exit 18
+exit 19
+save f19
+exit 20 1
+save f20
+exit 21
+save f21

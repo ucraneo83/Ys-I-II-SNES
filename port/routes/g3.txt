@@ -1,0 +1,21 @@
+# goes on from g2, whose save lies at the entrance of the boss room: the bat again, its treasure, and out, so that it is saved
+wait 40
+go 33 27
+chest 31 28         # this wakes it
+boss 2AC6+02 16 25 40 34
+wait 300
+leave
+chest 31 28
+expect 2AC2+08
+expect 2AC6+02
+go 24 25
+press up up up - - -
+leave
+expect 2ACB+80      # the door to the upper room
+save door
+go 17 10
+save upper
+go 25 27
+exit 8
+wait 40
+save out
