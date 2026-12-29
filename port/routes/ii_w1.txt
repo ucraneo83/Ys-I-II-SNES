@@ -1,0 +1,12 @@
+# both games: every line of the menu opened and closed again (test/run_wait.sh)
+wait 420
+press select - a - - b - b - -
+press select - down a - - b - b - -
+press select - down down a - - b - b - -
+press select - down down down a - - b - b - -
+press select - down down down down a - - b - b - -
+press select - down down down down down a - - b - b - -
+press select - a - - right - left - a - - b - b - -
+wait 100
+run left 60
+save w1

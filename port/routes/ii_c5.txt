@@ -1,0 +1,12 @@
+# Ys II, optional: the chest in scene 22 at 110,32 (thing 15); from the saved game of stretch 29
+wait 60
+stairs 18 45 down
+exit 22 0
+stairs 94 74 up
+stairs 4 3 up
+peek 2AC1
+chest 110 32
+peek 2AC1
+read 200
+expect 2AC1+04
+save c5

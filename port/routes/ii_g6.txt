@@ -1,0 +1,42 @@
+# Ys II: the Herb and the Wing: bought from Jade and used; from the saved game of stretch 7
+wait 460
+door 111 17
+wait 160
+pick 1
+wait 200
+press right - -
+press a - - - -
+wait 100
+save herb
+pick 2
+wait 200
+press right - -
+press a - - - -
+wait 100
+save wing
+peek 2AC4
+pick 0
+leave
+exit 3 0
+hand 14 2D
+save hurt
+wait 30
+hold b 12
+wait 60
+save healed_ask
+pick 1
+wait 200
+wait 700
+save healed
+peek 2AC4
+hand 12 2B
+wait 30
+hold b 12
+wait 60
+save flown_ask
+pick 1
+wait 200
+save flown
+wait 200
+save flown2
+peek 2AC4

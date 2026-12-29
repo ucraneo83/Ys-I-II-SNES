@@ -1,0 +1,9 @@
+# Ys II, optional: the chest in scene 20 at 42,7, behind a door that needs Lilia's key; from the saved game of stretch 30
+wait 60
+exit 20 0
+stairs 20 107 up
+peek 2C36
+chest 42 7
+peek 2C36
+read 200
+save c4

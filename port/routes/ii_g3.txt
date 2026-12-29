@@ -1,0 +1,85 @@
+# Ys II, shops: everything that Zalem sells (test gold, YS_GOLD); from the saved game of stretch 22
+wait 400
+door 101 29
+wait 160
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+pick 1
+wait 50
+pick 1
+wait 200
+save long_ask
+press right - -
+press a - - - -
+wait 100
+save long
+pick 2
+wait 200
+save katana_ask
+press right - -
+press a - - - -
+wait 100
+save katana
+pick 3
+wait 200
+save hyper_ask
+press right - -
+press a - - - -
+wait 100
+save hyper
+pick 0
+pick 2
+wait 50
+pick 1
+wait 200
+save breast_ask
+press right - -
+press a - - - -
+wait 100
+save breast
+pick 2
+wait 200
+save plate_ask
+press right - -
+press a - - - -
+wait 100
+save plate
+pick 3
+wait 200
+save reflex_ask
+press right - -
+press a - - - -
+wait 100
+save reflex
+pick 0
+pick 3
+wait 50
+pick 1
+wait 200
+save wood_ask
+press right - -
+press a - - - -
+wait 100
+save wood
+pick 2
+wait 200
+save small_ask
+press right - -
+press a - - - -
+wait 100
+save small
+pick 3
+wait 200
+save large_ask
+press right - -
+press a - - - -
+wait 100
+save large
+pick 0
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+save end

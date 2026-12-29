@@ -1,0 +1,34 @@
+# Ys II, shops: everything that Jade sells (test gold, YS_GOLD); from the saved game of stretch 7
+wait 400
+door 111 17
+wait 160
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+pick 1
+wait 200
+save herb_ask
+press right - -
+press a - - - -
+wait 100
+save herb
+pick 2
+wait 200
+save wing_ask
+press right - -
+press a - - - -
+wait 100
+save wing
+pick 3
+wait 200
+save lifedrop_ask
+press right - -
+press a - - - -
+wait 100
+save lifedrop
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+save end

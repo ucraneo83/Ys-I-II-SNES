@@ -1,0 +1,60 @@
+# Ys I, optional: the elder gives the Power Ring for the Silver Bell, the Golden Vase in the field, Pim buys and sells, the man in the bar buys the Sapphire Ring (test gold); from the saved game of h1
+wait 460
+peek 2AC0
+peek 2AC4
+door 36 17
+leave
+peek 2AC0
+peek 2AC4
+exit 1
+peek 2AC5
+go 105 65
+wait 60
+save vase
+read 200
+peek 2AC5
+exit 0
+door 19 21
+wait 160
+pick 2
+wait 60
+pick 1
+wait 200
+save sapphire_ask
+pick 1
+wait 160
+save sapphire
+pick 2
+wait 200
+save wing_ask
+pick 1
+wait 160
+save wing
+pick 0
+wait 150
+pick 1
+wait 60
+pick 3
+wait 200
+save sell_vase_ask
+pick 1
+wait 160
+save sell_vase
+pick 0
+wait 150
+pick 0
+leave
+peek 2AC1
+peek 2AC3
+peek 2AC5
+door 76 30
+wait 160
+pick 3
+wait 300
+save bar1
+read 300
+save bar2
+read 400
+save bar3
+peek 2AC3
+peek 2AC5

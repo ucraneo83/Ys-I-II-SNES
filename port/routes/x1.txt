@@ -1,0 +1,8 @@
+# Ys I, shrine B2: the chest at 84,112 (thing 08), opened before the player checked that he stands at a chest; from the saved game of c3
+wait 40
+peek 2AC0
+chest 84 112
+peek 2AC0
+read 200
+expect 2AC0+80
+save x1

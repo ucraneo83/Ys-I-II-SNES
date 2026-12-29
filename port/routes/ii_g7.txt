@@ -1,0 +1,12 @@
+# Ys II, optional: Hadat gives the Cleria Armor to whoever has the Cleria Sword (test aid: the sword is put into the bag, YS_POKE=2ABF+04); from the saved game of stretch 22
+wait 460
+peek 2ABF
+peek 2AC1
+door 43 32
+wait 300
+save hadat1
+read 300
+save hadat2
+read 600
+peek 2AC1
+save hadat3

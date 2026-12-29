@@ -1,0 +1,66 @@
+# Ys II, shops: the dear ones from Zalem (test gold); then the equipment screen; from the saved game of stretch 22
+wait 460
+door 101 29
+wait 160
+pick 2
+wait 60
+pick 3
+wait 200
+press right - -
+press a - - - -
+wait 100
+save reflex
+pick 0
+wait 90
+pick 1
+wait 60
+pick 3
+wait 200
+press right - -
+press a - - - -
+wait 100
+save hyper
+pick 2
+wait 200
+press right - -
+press a - - - -
+wait 100
+save katana
+pick 0
+wait 90
+pick 3
+wait 60
+pick 3
+wait 200
+press right - -
+press a - - - -
+wait 100
+save large
+peek 2ABF
+peek 2AC0
+pick 0
+wait 90
+pick 0
+leave
+wait 30
+press select - -
+save menu
+press a - - -
+save equip0
+press right - -
+save e1
+press right - -
+save e2
+press right - -
+save e3
+press a - - -
+save e4
+press down - -
+save e5
+press right - -
+save e6
+press down - -
+save e7
+press b - - b - -
+wait 60
+save dressed

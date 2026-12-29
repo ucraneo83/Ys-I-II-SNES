@@ -1,0 +1,81 @@
+# Ys I, shops: what the way through the game does not need: Katana, Reflex Armor, Middle and Large Shield (test gold); Pim and the hospital; from the saved game of h1
+wait 460
+exit 1
+exit 0
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC3
+peek 2AC5
+door 96 55
+wait 160
+pick 3
+wait 200
+save katana_ask
+pick 1
+wait 160
+save katana
+pick 0
+leave
+door 112 55
+wait 160
+pick 1
+wait 60
+pick 3
+wait 200
+save reflex_ask
+pick 1
+wait 160
+save reflex
+pick 0
+wait 90
+pick 2
+wait 60
+pick 2
+wait 200
+save middle_ask
+pick 1
+wait 160
+save middle
+pick 3
+wait 200
+save large_ask
+pick 1
+wait 160
+save large
+pick 0
+wait 90
+pick 0
+leave
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC3
+peek 2AC5
+door 19 21
+wait 160
+pick 2
+wait 200
+save pim_buy
+pick 0
+wait 120
+pick 1
+wait 200
+save pim_sell
+pick 0
+wait 120
+pick 0
+leave
+door 103 26
+wait 160
+pick 2
+wait 200
+save medicine
+pick 1
+wait 200
+save medicine2
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC3
+peek 2AC5

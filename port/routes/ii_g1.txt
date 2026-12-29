@@ -1,0 +1,78 @@
+# Ys II, shops: everything that Guido sells (test gold, YS_GOLD); from the saved game of stretch 7
+wait 400
+door 92 17
+wait 160
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+pick 1
+wait 50
+pick 2
+wait 200
+save long_ask
+press right - -
+press a - - - -
+wait 100
+save long
+pick 3
+wait 200
+save katana_ask
+press right - -
+press a - - - -
+wait 100
+save katana
+pick 0
+pick 2
+wait 50
+pick 1
+wait 200
+save armor1_ask
+press right - -
+press a - - - -
+wait 100
+save armor1
+pick 2
+wait 200
+save armor2_ask
+press right - -
+press a - - - -
+wait 100
+save armor2
+pick 3
+wait 200
+save armor3_ask
+press right - -
+press a - - - -
+wait 100
+save armor3
+pick 0
+pick 3
+wait 50
+pick 1
+wait 200
+save shield1_ask
+press right - -
+press a - - - -
+wait 100
+save shield1
+pick 2
+wait 200
+save shield2_ask
+press right - -
+press a - - - -
+wait 100
+save shield2
+pick 3
+wait 200
+save shield3_ask
+press right - -
+press a - - - -
+wait 100
+save shield3
+pick 0
+peek 2ABF
+peek 2AC0
+peek 2AC1
+peek 2AC4
+save end

@@ -1,0 +1,9 @@
+# Ys II, optional: the chest in scene 5 at 52,9 (thing 1C); from the saved game of stretch 9
+wait 60
+exit 5 0
+peek 2AC2
+chest 52 9
+peek 2AC2
+read 200
+expect 2AC2+08
+save c0

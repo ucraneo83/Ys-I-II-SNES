@@ -115,12 +115,12 @@ emu.addEventCallback(function()
   if b(0x25) & 1 == 1 then return stop("he died in step " .. (S[step] and S[step].text or "-")) end
   local s = S[step]; if not s then return stop("the route is done") end
   for _, e in ipairs(every or {}) do if f >= e[1] and f <= e[2] and (f - e[1]) % e[3] == 0 then shot("every") end end
-  if s[1] == "chest" and s.up and b(0x3E) ~= 0 then s.got = true end
-  if pics and (sc >= HOUSES and pics < 1000 and f % 40 == 0 or b(0x3E) ~= 0 and f % pics == 0 and f > 2800) then shot("text") end
+  if s[1] == "chest" and b(0x3E) ~= 0 and math.abs(w(V.acx) - tonumber(s[2])) + math.abs(w(V.acy) - tonumber(s[3])) <= 3 then s.got = true end          -- (only when he stands before it: a door on the way has a text, too)
+  if pics and (sc >= HOUSES and pics < 1000 and f % 40 == 0 or b(0x3E) ~= 0 and f % pics == 0 and f > (tonumber(os.getenv("YS_PICS_FROM") or "2800"))) then shot("text") end
   if s[1] == "door" and s.from and sc ~= s.from then return done() end
   if s[1] == "leave" then if sc < HOUSES and b(0x25) & 0x18 == 0 then return done() end end
   local busy = b(0x25) & 0x18 ~= 0 or b(0x3E) ~= 0
-  if s[1] ~= "press" and s[1] ~= "wait" and s[1] ~= "run" and s[1] ~= "read" and s[1] ~= "pick" and s[1] ~= "hand" and not (s[1] == "boss" and b(0x3E) == 0) and s[1] ~= "save" and s[1] ~= "expect" and (busy or sc >= HOUSES) then if f % 16 < 3 and f - came > calm then want.a = true end; busyfor = f - (busyat or 0) < 90 and busyfor or f; busyat = f; if f - busyfor > 9000 then stop("stuck in a text or an event, step " .. s.text) end; return end
+  if s[1] ~= "press" and s[1] ~= "wait" and s[1] ~= "run" and s[1] ~= "read" and s[1] ~= "pick" and s[1] ~= "hand" and not (s[1] == "boss" and b(0x3E) == 0) and s[1] ~= "save" and s[1] ~= "expect" and s[1] ~= "peek" and s[1] ~= "hold" and (busy or sc >= HOUSES) then if f % 16 < 3 and f - came > calm then want.a = true end; busyfor = f - (busyat or 0) < 90 and busyfor or f; busyat = f; if f - busyfor > 9000 then stop("stuck in a text or an event, step " .. s.text) end; return end
   if s[1] == "go" then local ok, e = walk(near(tonumber(s[2]), tonumber(s[3])), step); if ok then done() elseif e then stop("no way: " .. s.text) end
   elseif s[1] == "exit" then
     if not s.e then for _, t in ipairs(E) do if t[1] == sc and t[8] == tonumber(s[2]) and (not s[3] or t[9] == tonumber(s[3])) then s.e = t; s.from = sc; break end end end
@@ -182,6 +182,8 @@ emu.addEventCallback(function()
   elseif s[1] == "burn" then local v, o = s[4]:match("(%x+)%+(%x+)"); if b(tonumber(v, 16)) & tonumber(o, 16) ~= 0 then return done("melted after " .. since) end; if since > tonumber(s[3]) then return stop("NOT melted: " .. s.text) end; if since % 40 < 30 then want[s[2]] = true elseif since % 40 >= 33 and since % 40 < 37 then want.a = true end
   elseif s[1] == "open" then opened[tonumber(s[2])] = true; done()
   elseif s[1] == "save" then shot(s[2]); done()
+  elseif s[1] == "hold" then if since > tonumber(s[3]) then done() else want[s[2]] = true end          -- hold KEY N: this button for N pictures
+  elseif s[1] == "peek" then done(string.format("%s = %02X", s[2], b(tonumber(s[2], 16))))          -- peek ADDRESS: what is there, into the log
   elseif s[1] == "expect" then local a, o, v = s[2]:match("(%x+)([+=])(%x+)"); a = tonumber(a, 16); if a >= 0x2000 and a < 0x2100 then a = a - 0x2000 end; local x = b(a); v = tonumber(v, 16)
     if o == "+" and x & v == v or o == "=" and x == v then done("yes") else stop(string.format("EXPECTED %s, but it is %02X", s[2], x)) end
   elseif s[1] == "level" or s[1] == "gold" or s[1] == "strength" then

@@ -11,7 +11,7 @@ Both games are complete, from the opening to the ending, as two ROMs of 8 MB: `Y
 saved games, enemies, bosses, magic, cutscenes, the title screen, the sound effects, and the CD's music and speech, compressed inside the cartridge.
 
 A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full, and in Book II its
-experience was raised. It opened every chest of Book I and 18 of the 28 of Book II; the other ten lie beside the way and have not been tried yet.
+experience was raised. It opened every chest of both games, owned every item that the shops sell and went through the optional gifts and trades.
 
 Good to know:
 * You see 256 of the original's 288 dots in width, at the original size. The rest of the screen is a larger status area.

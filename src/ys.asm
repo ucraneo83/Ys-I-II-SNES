@@ -703,6 +703,71 @@ PassDone:
   plp
   rts
 
+; --- the original waits for its next picture in the middle of its logic (the Life Drop of Ys II fills his life up like that; both games once when a menu closes): $2241 counts the pictures. Its loop would never end here,
+; because our main loop counts them, and that comes only after the logic. So: if the count has not moved, one picture is made here - colours, status area, sound, buttons -, everything else stays as it is on the screen
+WaitPic:                        ; JSL from the logic: 8-bit registers, direct page 0, data bank $7E; keeps X and Y
+  .ACCU 8
+  .INDEX 8
+  php
+- lda.w $2241
+  cmp.w $4B12
+  bne @on
+  lda.l DPAGE+lock              ; (TEST: only the logic)
+  bne @on
+  phx
+  phy
+  phb
+  phd
+  rep #$30
+  .ACCU 16
+  .INDEX 16
+  lda #DPAGE
+  tcd
+  sep #$20
+  .ACCU 8
+  lda #$80
+  pha
+  plb
+  rep #$20
+  .ACCU 16
+  jsr Paint
+  jsr Values
+  jsr Status
+  sep #$20
+  .ACCU 8
+  lda #1
+  sta ready
+-- lda ready
+  beq +
+  jsl SoundMore
+  bra --
++
+-- lda $4212
+  and #1
+  bne --
+  rep #$20
+  .ACCU 16
+  lda pad
+  sta padold
+  lda $4218
+  sta pad
+  jsr Buttons                   ; (counts the picture)
+  pld
+  plb
+  sep #$30
+  .ACCU 8
+  .INDEX 8
+  ply
+  plx
+  bra -
+@on:
+  lda.w $2241
+  sta.w $4B12
+  plp
+  rtl
+  .ACCU 16
+  .INDEX 16
+
 ; --- the buttons as the original's interrupt leaves them: 1 I, 2 II, 4 SELECT, 8 RUN, 16 up, 32 right, 64 down, 128 left
 Buttons:
   ldx #0

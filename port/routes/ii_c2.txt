@@ -1,0 +1,10 @@
+# Ys II, optional: the chest in scene 23 at 60,38: the Peace of Mind Ring (32); from the saved game of stretch 25
+wait 60
+exit 23 1
+stairs 77 59 up
+save up
+peek 2AC5
+chest 60 38
+read 100
+peek 2AC5
+save c2

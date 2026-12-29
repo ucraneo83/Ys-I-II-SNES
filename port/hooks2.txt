@@ -45,6 +45,7 @@
 80:44F8 skip                    # page registers: nothing to save, everything is always there
 80:451D skip
 80:453F inline ora.b #$80 ; rts
+80:4B13 native WaitPic         # waits for the next picture
 80:4B51 inline ora.b #$80 ; tax ; lda.b #$83 ; rts
 80:4B5D skip
 
@@ -128,7 +129,7 @@
 82:73A8 native EnemyLife        # X = the enemy just hit
 82:7382 inline jsl EnemyGone ; next 7388
 
-# --- additions
+# --- additions (Chronicles)
 81:6EA1 inline jsl AutoSave ; jmp L80_4030   # a scene has opened: the game's own save, in memory; after game over he comes back here
 
 # --- the main menu: the six entries of the table at 82:606E

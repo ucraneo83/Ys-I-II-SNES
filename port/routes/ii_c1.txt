@@ -1,0 +1,26 @@
+# Ys II, optional: the chest in scene 10 at 16,115; from the saved game of stretch 7
+wait 60
+open 42
+exit 3 0
+exit 2 0
+exit 4 0
+exit 9 0
+stairs 24 10 up
+stairs 31 81 up
+stairs 63 30 up
+stairs 100 50 up
+stairs 77 110 up
+stairs 7 110 up
+stairs 7 98 up
+stairs 73 30 up
+stairs 28 52 up
+stairs 6 82 up
+stairs 16 28 up
+exit 10 0
+stairs 50 22 up
+stairs 17 3 up
+peek 2AC3
+chest 16 115
+peek 2AC3
+read 200
+save c1
