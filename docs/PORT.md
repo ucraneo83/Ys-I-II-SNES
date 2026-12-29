@@ -70,7 +70,7 @@ The low three bits of a ROM bank are those of the original's bank: a task's bank
 * Loudness: the disc at 224 of 255 (`MSUFULL`), a voice of the chip at 25 of 127 (`M` in `snd_conv.py`): one voice at full level is 22 % of the disc's full level, as on the
   console (measured balance in PCERecomp's `mix.h`, from Mednafen).
 * Cutscenes: `test/run_film_test.sh NAME FIRST STAGE` (every dot), `test/title_check.py` and `test/title_solid.py` (the title, its words letter by letter), `test/names_check.py` (the makers' names, line by line), `test/run_wide.sh`. The console's CD drive takes about 1.7 s from the command to the first sound; the pieces start that much later than the command in the recording.
-* For players: `tools/msu_pack.py` makes files named after the ROM, with loops from the same places as on the cartridge and as loud. If the MSU-1 finds no file for a piece, `CARTNOW` lets the cartridge play it (`MsuTick`, `StreamTick`). `test/msu_check.py` plays both games with it in Snes9x, two files missing. `test/msu_films.py` plays every cutscene with it and every file once through the game's own code.
+* For players: `tools/msu_pack.py` makes files named after the ROM, with loops from the same places as on the cartridge and as loud. If the MSU-1 finds no file for a piece, `CARTNOW` lets the cartridge play it (`MsuTick`, `StreamTick`). `test/msu_check.py` plays both games with it in Snes9x, two files missing. `test/msu_films.py` plays every cutscene with it and every file once through the game's own code.  saves, switches off and goes on in Snes9x.
 * `test/run_msu.sh ROUTE:START ...`: the scripted player with the music, every command to the MSU-1 is listed.
 
 ## The CD's music without MSU-1 (milestone 12)
