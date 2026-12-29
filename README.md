@@ -40,7 +40,14 @@ After the build, from your own disc: `python3 tools/msu_pack.py ~/ys/msu "releas
 in one folder with the ROM, which has to have the same name and must not be zipped. Snes9x plays them, also in RetroArch. Like the ROMs they contain the game's music: they are not for passing on.
 
 ## Building
-On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book I & II.chd"`. What has to be installed and what happens: [docs/BUILD.md](docs/BUILD.md).
+On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book I & II.chd"`. What has to be installed and what happens: [docs/BUILD.md](docs/BUILD.md). There is no patch file: neither game ever came out for the SNES, so there is no ROM that a patch could be applied to.
+
+`build_all.sh` prints the CRC32 of both ROMs at the end. With the disc named in docs/BUILD.md they have to be these:
+
+| Build | `Ys Book I.sfc` | `Ys Book II.sfc` | |
+|---|---|---|---|
+| 2026-12-29 | 75FB74F3 | 335B6C75 | two freezes gone: when the equipment is closed (both), with the Life Drop (Book II) |
+| 2026-12-28 | 91E522A2 | FF2C97A1 | first public version |
 
 ## How it works
 [docs/PORT.md](docs/PORT.md) (the translated logic, drawing, sound, tests), [docs/YS2.md](docs/YS2.md) (what is different in Book II), [docs/FORMATS.md](docs/FORMATS.md) (the original's data).
