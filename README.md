@@ -16,7 +16,7 @@ experience was raised. It opened every chest of both games, owned every item tha
 Good to know:
 * You see 256 of the original's 288 dots in width, at the original size. The rest of the screen is a larger status area.
 * The CD's music is mono and compressed, in Book II more tightly than in Book I.
-* The busiest scenes run a little slower than on the console.
+* The busiest scenes run slower than full speed, most of all the belfry in Book II: mostly 45 to 56 steps a second instead of 60, at times 30 to 44.
 * Spoken scenes that have no text in the original have none here either.
 * Fights, prices and experience are the original's.
 
