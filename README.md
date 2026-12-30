@@ -6,6 +6,10 @@ A port of *Ys Book I & II* (PC-Engine CD / TurboGrafx-CD, 1989) to the Super Nin
 to the SNES's processor while building, its maps, pictures, music and cutscenes are converted, and SNES code written for this project replaces everything
 that touched the PC-Engine's hardware. The finished ROMs contain the game, which belongs to its owners: please do not pass them on or ask for them.
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## State
 Both games are complete, from the opening to the ending, as two ROMs of 8 MB: `Ys Book I.sfc` and `Ys Book II.sfc`. All towns, fields, houses, shops, menus,
 saved games, enemies, bosses, magic, cutscenes, the title screen, the sound effects, and the CD's music and speech, compressed inside the cartridge.
