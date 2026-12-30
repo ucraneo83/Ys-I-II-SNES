@@ -9,10 +9,139 @@
 .DEFINE CALMW   $7F6920         ; when the logic changed the picture last (bits 1-7); bit 0: it does so quickly, he walks
 .DEFINE CALMT   $7F6960         ; his task
 .DEFINE OPTS    $701FF0         ; $5A, CALM, CALM reversed
+; L and R (Quick): another thing into his hand, in Ys II also another magic, without the menu. By the menu's rules: only what he has, in its order, and only where the original would open its menu
+.DEFINE QWAY    $0596           ; 1 = the next thing, $FF = the one before
+.DEFINE QPL     $0597           ; place in the inventory
+.IF BOOK == 2
+.DEFINE PLACES  $0535           ; the inventory's table: 3 bytes for each of its places, the first one is the thing
+.DEFINE PLACEN  40
+.ELSE
+.DEFINE PLACES  $0529
+.DEFINE PLACEN  30
+.ENDIF
 .BASE $A0
 .BANK 5 SLOT 0
 .SECTION "options" SEMIFREE
 .ACCU 8
+.INDEX 8
+Quick:                          ; from his task (hooks.txt), just before it looks for the menu's button: 8 bits, data bank $7E, direct page 0. Keeps X
+  lda.w QKEY
+  bne +
+  rtl
++ phx
+  pha
+  stz.w QKEY
+  lda.l BOOT+4                  ; (in the tests L and R go to other scenes)
+  cmp #$A5
+  beq @no
+  lda.w $3080                   ; as for the menu
+  cmp #4
+  bcc @no
+  pla
+.IF BOOK == 2
+  and #$20
+  bne @magic
+  lda #1
+.ELSE
+  and #$20                      ; L: back
+  beq +
+  lda #$FF
+  bra ++
++ lda #1
+++
+.ENDIF
+  sta.w QWAY
+  lda.w $2C76
+  sta.w QPL
+  ldy #PLACEN
+@thing:
+  lda.w QPL                     ; (nothing in his hand: $FF)
+  clc
+  adc.w QWAY
+  cmp #PLACEN
+  bcc @in
+  lda #0
+  bit.w QWAY
+  bpl @in
+  lda #PLACEN-1
+@in:
+  sta.w QPL
+  asl a
+  adc.w QPL
+  tax
+  lda.l IMG82+PLACES,x
+  jsr @has
+  bcs @take
+  dey
+  bne @thing
+@end:
+  plx
+  rtl
+@no:
+  pla
+  plx
+  rtl
+@take:
+  cmp.w $2C75                   ; it is his only one
+  beq @end
+  sta.w $2C75
+  lda.w QPL
+  sta.w $2C76
+  lda #2                        ; the original does this when its inventory closes
+  sta.w $221F
+@sound:
+  lda #$13                      ; as in the menu
+  jsl Sound
+  plx
+  rtl
+@has:                           ; carry set: he has thing A; keeps A and Y
+  pha
+  phy
+  tay
+  and #7
+  tax
+  lda.l @bits,x
+  pha
+  tya
+  lsr a
+  lsr a
+  lsr a
+  tax
+  pla
+  and.w $2ABF,x
+  cmp #1
+  ply
+  pla
+  rts
+@bits:
+  .db $80, $40, $20, $10, 8, 4, 2, 1
+.IF BOOK == 2
+@magic:
+  ldy #6
+  lda.w $2C74                   ; (none: $FF)
+@spell:
+  inc a
+  cmp #6
+  bcc +
+  lda #0
++ sta.w QPL
+  clc
+  adc #18                       ; its number among the things
+  jsr @has
+  bcs @cast
+  lda.w QPL
+  dey
+  bne @spell
+  bra @end
+@cast:
+  lda.w QPL
+  cmp.w $2C74
+  beq @end
+  sta.w $2C74
+  jsl F81_74C3                  ; what the original does when its equipment closes: how he looks, his strength
+  jsl F82_6F8B
+  bra @sound
+.ENDIF
 OptLoad:                        ; 8-bit A, data bank with low RAM
   stz.w CALM
   lda.l OPTS

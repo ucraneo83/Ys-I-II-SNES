@@ -3,9 +3,13 @@
 .IF BOOK == 2
 .DEFINE UW      38
 .DEFINE UH      16
-.DEFINE UREACH  $7F4A80         ; UW * UH bytes: 0 wall, 1 open, 2 reached
-.DEFINE USHOWN  $7F4CE0         ; a bit per cell of the map memory (64 x 32): it shows the map, not the dark
-.DEFINE USTACK  $7F4DE0         ; places to go on from: index, column
+.DEFINE UREACH  $7F4AA6         ; UW * UH bytes: 0 = not (yet) reached, 2 = reached, 1 = outside the map; a row of 1 before it and one behind it, so that nothing goes beyond the window
+.DEFINE USHOWN  $7F4D2C         ; a bit per cell of the map memory (64 x 32): it shows the map, not the dark
+.DEFINE USTACK  $7F4E2C         ; places to go on from: column, row (a byte each)
+.DEFINE USTMAX  466
+.DEFINE URL     $4AA6           ; the same three for bank $7F as the data bank
+.DEFINE USL     $4D2C
+.DEFINE UKL     $4E2C
 ; UON = $0200 (ys.asm): this scene has such rooms (bit 2 of its mode)
 .DEFINE UX      $0202           ; the window's first cell in the map
 .DEFINE UY      $0204
@@ -19,7 +23,22 @@
 .DEFINE UUP     $0214
 .DEFINE UDOWN   $0216
 .DEFINE UBIT    $0218
-.DEFINE UWALL   $021C
+.DEFINE UWALL   $021C           ; (a byte)
+; the flood and the comparison have $0200 as their direct page; between them these places are free
+.DEFINE UF_C      $0A             ; address of the map's row, of the one above, of the one below
+.DEFINE UF_A      $16
+.DEFINE UF_B      $19
+.DEFINE UF_ROW    $12             ; row * 256
+.DEFINE UF_UP     $0D             ; above, below: the cell before was open, too
+.DEFINE UF_DOWN   $1D
+.DEFINE UF_END    $14             ; first column behind the window or the map
+.DEFINE UF_X      $02
+.DEFINE UF_L      $06             ; first column that is in the map (UROW, which begins anew after the flood)
+.DEFINE UF_SP     $0E
+.DEFINE UF_WALL   $1C
+.DEFINE UV_N      $0E             ; comparison: cells to go; bit of the cell; its column's lowest bits
+.DEFINE UV_BIT    $14
+.DEFINE UV_COL     $12
 .BASE $80
 .BANK 0 SLOT 0
 .SECTION "unseen" SEMIFREE
@@ -43,7 +62,6 @@ Unseen:                         ; from the areas and when a scene is shown: 8-bi
   sta.w UX
   lda.l $7E0065
   sta.w UY
-  jsr UCopy
   jsr UFlood
   stz.w UROW
   lda #1
@@ -69,14 +87,21 @@ UnseenOn:                       ; -> UON, zero flag; the dark cell
 UnseenNew:                      ; a new scene is made: nothing is reached yet, all is dark (16 bits, direct page ours)
   jsr UnseenOn
   lda #0
-  ldx #UW*UH+254
-- sta.l UREACH,x
+  ldx #UW*(UH+2)+254
+- sta.l UREACH-UW,x
+  dex
+  dex
+  bpl -
+  lda #$0101
+  ldx #UW-2
+- sta.l UREACH-UW,x
+  sta.l UREACH+(UW*UH),x
   dex
   dex
   bpl -
   stz.w UPASS
   rts
-UCopy:                          ; the window's cells: open or wall
+UFlood:                         ; what he can reach in the window, from his cell over its four neighbours. The map is read only where the flood comes to
   lda.l $7E2E49                 ; from which cell on it is a wall: every area has its own number in its copy of the routine
   and #$00FF
   ldy #$00FE
@@ -92,180 +117,239 @@ UCopy:                          ; the window's cells: open or wall
   bne ++
 + ldy #$00FD
 ++ sty.w UWALL
-  ldx #0
-  lda.w UY
-  sta.w UROW
-  lda #UH
-  sta.w USP
-@row:
-  lda #UW
-  sta.w UCNT
-  lda.w UROW
-  cmp maph
-  bcs @blank
-  asl a
-  tay
-  lda ROWLO,y
-  sta ptr
-  lda ROWBK,y
-  sta ptrb
-  ldy.w UX
-  sep #$20
-  .ACCU 8
-@cell:
-  cpy mapw
-  bcs @wall
-  lda [ptr],y
-  cmp.w UWALL
-  bcs @wall
-  lda #1
-  bra +
-@wall:
+  lda mapw
+  sta.w $0200+UF_END
+  lda.w UX
+  clc
+  adc #UW
+  cmp.w $0200+UF_END
+  bcs +
+  sta.w $0200+UF_END
++ lda.w UX                      ; first column; the original's camera goes a little beyond the map's edges: there is nothing left of 0
+  bpl +
   lda #0
-+ sta.l UREACH,x
-  inx
-  iny
-  dec.w UCNT
-  bne @cell
-  rep #$20
-  .ACCU 16
-@next:
-  inc.w UROW
-  dec.w USP
-  bne @row
-  rts
-@blank:
++ sta.w $0200+UF_L
+  lda maph                      ; rows of the window that lie in the map
+  sec
+  sbc.w UY
+  bpl +
   lda #0
-- sta.l UREACH,x
-  inx
-  inx
-  dec.w UCNT
-  dec.w UCNT
-  bne -
-  bra @next
-UFlood:
-  lda.l $7E003A                 ; his cell in the window, kept inside it as the original does
-  jsr USign
-  cmp #UW
++ cmp #UH
   bcc +
-  lda #UW-1
-+ sta.w UCOL
-  lda.l $7E003B
+  lda #UH
++ asl a
+  tax
+  phb
+  phd
+  pea $7F7F
+  plb
+  plb
+  lda.l URows,x                 ; (17 numbers) they are not reached; those behind them never can be
+  pha
+  ldx #UW*UH-16
+  lda #0
+- sta.w URL,x
+  sta.w URL+2,x
+  sta.w URL+4,x
+  sta.w URL+6,x
+  sta.w URL+8,x
+  sta.w URL+10,x
+  sta.w URL+12,x
+  sta.w URL+14,x
+  txa
+  sec
+  sbc #16
+  tax
+  lda #0
+  cpx #$8000
+  bcc -
+  plx
+  lda #$0101
+- cpx #UW*UH
+  bcs +
+  sta.w URL,x
+  inx
+  inx
+  bra -
++ lda.l UY                      ; rows above the map
+  bpl +
+  eor #$FFFF
+  inc a
+  cmp #UH
+  bcc ++
+  lda #UH
+++ asl a
+  tax
+  lda.l URows,x
+  tax
+  lda #$0101
+- dex
+  dex
+  sta.w URL,x
+  bne -
++ lda.l $7E003B                 ; his cell in the window, kept inside it as the original does
   jsr USign
   cmp #UH
   bcc +
   lda #UH-1
-+ asl a
-  tax
-  lda.w URows,x
-  clc
-  adc.w UCOL
-  ldx #0
-  sta.l USTACK,x
-  lda.w UCOL
-  sta.l USTACK+2,x
-  ldx #4
-  stx.w USP
++ xba
+  sta.w UKL
+  lda.l $7E003A
+  jsr USign
+  cmp #UW
+  bcc +
+  lda #UW-1
++ ora.w UKL
+  sta.w UKL
+  lda #$0200
+  tcd
+  ldx #2
+  stx.b UF_SP
 @pop:
-  ldx.w USP
+  ldx.b UF_SP
   bne +
+  pld
+  plb
   rts
 + dex
   dex
-  dex
-  dex
-  stx.w USP
-  lda.l USTACK+2,x
-  sta.w UCOL
-  lda.l USTACK,x
+  stx.b UF_SP
+  lda.w UKL,x
+  tay
+  and #$FF00
+  sta.b UF_ROW
+  xba
+  asl a
   tax
+  tya
+  and #$00FF
+  tay
+  clc
+  adc.l URows,x                 ; its place in the window
+  pha
+  tya
+  clc
+  adc.b UF_X
+  tay                           ; its column in the map
+  txa
+  plx
+  pha
+  lda.w URL,x          ; there already, or outside
+  and #$00FF
+  beq +
+  pla
+  bra @pop
++ pla
+  phx
+  clc
+  adc.b $04                     ; the map's rows: UY * 2 + row * 2
+  clc
+  adc.b $04
+  tax
+  lda.l ROWLO,x
+  sta.b UF_C
+  lda.l ROWLO+2,x
+  sta.b UF_B
+  lda.l ROWLO-2,x               ; (of the row above the first one nothing is read)
+  sta.b UF_A
   sep #$20
   .ACCU 8
-  lda.l UREACH,x
-  cmp #1
-  bne @popl
+  lda.l ROWBK,x
+  sta.b UF_C+2
+  lda.l ROWBK+2,x
+  sta.b UF_B+2
+  lda.l ROWBK-2,x
+  sta.b UF_A+2
+  plx
+  cpy.b UF_END
+  bcs @popl
+  lda [UF_C],y
+  cmp.b UF_WALL
+  bcs @popl
 @left:
-  ldy.w UCOL
+  cpy.b UF_L
   beq @go
-  lda.l UREACH-1,x
-  cmp #1
-  bne @go
+  dey
+  lda [UF_C],y
+  cmp.b UF_WALL
+  bcs +
   dex
-  dec.w UCOL
   bra @left
 @popl:
   rep #$20
-  bra @pop
+  jmp @pop
++ iny
 @go:
-  stz.w UUP
-  stz.w UDOWN
-@right:
   .ACCU 8
+  stz.b UF_UP
+  stz.b UF_DOWN
+@right:                         ; (a stretch between two walls is reached as a whole or not at all)
   lda #2
-  sta.l UREACH,x
-  cpx #UW
-  bcc @down                     ; the first row has nothing above it
-  lda.l UREACH-UW,x
-  cmp #1
-  beq @above
-  stz.w UUP
-  bra @down
-@above:
-  lda.w UUP
+  sta.w URL,x
+  lda.w URL-UW,x
+  bne @noup
+  lda [UF_A],y
+  cmp.b UF_WALL
+  bcs @noup
+  lda.b UF_UP
   bne @down
-  inc.w UUP
+  inc.b UF_UP
   rep #$20
   .ACCU 16
-  txa
+  lda.b UF_ROW
   sec
-  sbc #UW
+  sbc #$0100
   jsr UPush
   sep #$20
   .ACCU 8
+  bra @down
+@noup:
+  stz.b UF_UP
 @down:
-  cpx #UW*(UH-1)
-  bcs @on
-  lda.l UREACH+UW,x
-  cmp #1
-  beq @below
-  stz.w UDOWN
-  bra @on
-@below:
-  lda.w UDOWN
+  lda.w URL+UW,x
+  bne @nodown
+  lda [UF_B],y
+  cmp.b UF_WALL
+  bcs @nodown
+  lda.b UF_DOWN
   bne @on
-  inc.w UDOWN
+  inc.b UF_DOWN
   rep #$20
   .ACCU 16
-  txa
+  lda.b UF_ROW
   clc
-  adc #UW
+  adc #$0100
   jsr UPush
   sep #$20
   .ACCU 8
+  bra @on
+@nodown:
+  stz.b UF_DOWN
 @on:
   inx
-  inc.w UCOL
-  ldy.w UCOL
-  cpy #UW
+  iny
+  cpy.b UF_END
   bcs @popl
-  lda.l UREACH,x
-  cmp #1
-  beq @right
+  lda [UF_C],y
+  cmp.b UF_WALL
+  bcc @right
   bra @popl
 .ACCU 16
-UPush:                          ; A = index, UCOL = column; keeps X
+UPush:                          ; A = row * 256, Y = column in the map; keeps X, Y
   phx
-  ldx.w USP
-  cpx #532
+  phy
+  clc
+  adc 1,s
+  sec
+  sbc.b UF_X
+  ply
+  ldx.b UF_SP
+  cpx #USTMAX
   bcs +
-  sta.l USTACK,x
-  lda.w UCOL
-  sta.l USTACK+2,x
+  sta.w UKL,x
   inx
   inx
-  inx
-  inx
-  stx.w USP
+  stx.b UF_SP
 + plx
   rts
 USign:                          ; A = a byte with a sign: below 0 -> 0
@@ -361,6 +445,14 @@ UnseenStep:                     ; in every picture, after scrolling: four rows o
   adc.w UROW
   sta ty
   lda cellx
+  sec
+  sbc.w UX
+  cmp #UW-32
+  bcs @slow                     ; the view is not within the window: one by one
+  jsr URowFast
+  bra @did
+@slow:
+  lda cellx
   sta tx
   lda #33
   sta cnt
@@ -383,6 +475,7 @@ UnseenStep:                     ; in every picture, after scrolling: four rows o
   inc tx
   dec cnt
   bne @cell
+@did:
   inc.w UROW
   lda.w UROW
   cmp #17
@@ -395,8 +488,156 @@ UnseenStep:                     ; in every picture, after scrolling: four rows o
   dec.w UCNT
   bne @row
   rts
+URowFast:                       ; A = first column of the view in the window: the row ty of the view against the picture. Eight cells at once where all are shown or all are dark
+  sta.w UTM
+  lda ty
+  sec
+  sbc.w UY
+  cmp #UH
+  bcc +
+  lda #UH                       ; (the row of 1 behind the window)
++ asl a
+  tax
+  lda.w URows,x
+  clc
+  adc.w UTM
+  pha
+  lda cellx
+  sta tx
+  jsr UPlace                    ; X = byte, UBIT = bit
+  txy
+  lda tx
+  sta.w $0200+UV_COL
+  lda #33
+  sta.w $0200+UV_N
+  lda.w UBIT
+  sta.w $0200+UV_BIT
+  plx
+  phb
+  phd
+  pea $7F7F
+  plb
+  plb
+  lda #$0200
+  tcd
+  sep #$20
+  .ACCU 8
+@loop:
+  lda.b UV_BIT
+  cmp #1
+  bne @one
+  lda.b UV_N
+  cmp #8
+  bcc @one
+  lda.w USL,y
+  beq @dark
+  inc a
+  bne @one
+  lda.w URL,x
+  and.w URL+1,x
+  and.w URL+2,x
+  and.w URL+3,x
+  and.w URL+4,x
+  and.w URL+5,x
+  and.w URL+6,x
+  and.w URL+7,x
+  and #2
+  beq @one
+  bra @eight
+@dark:
+  lda.w URL,x
+  ora.w URL+1,x
+  ora.w URL+2,x
+  ora.w URL+3,x
+  ora.w URL+4,x
+  ora.w URL+5,x
+  ora.w URL+6,x
+  ora.w URL+7,x
+  and #2
+  bne @one
+@eight:
+  rep #$20
+  .ACCU 16
+  txa
+  clc
+  adc #8
+  tax
+  jsr @byte
+  sep #$20
+  .ACCU 8
+  lda.b UV_N
+  sec
+  sbc #8
+  sta.b UV_N
+  bne @loop
+  bra @end
+@one:
+  lda.w USL,y
+  and.b UV_BIT
+  beq @isdark
+  lda.w URL,x
+  and #2
+  bne @next
+  bra @other
+@isdark:
+  lda.w URL,x
+  and #2
+  beq @next
+@other:                         ; it has to change
+  phx
+  phy
+  phb
+  phk
+  plb
+  rep #$20
+  .ACCU 16
+  lda #DPAGE
+  tcd
+  lda cellx
+  clc
+  adc #33
+  sec
+  sbc.w $0200+UV_N
+  sta tx
+  jsr QueueCell
+  lda #$0200
+  tcd
+  plb
+  ply
+  plx
+  sep #$20
+  .ACCU 8
+@next:
+  inx
+  asl.b UV_BIT
+  bne +
+  lda #1
+  sta.b UV_BIT
+  rep #$20
+  jsr @byte
+  sep #$20
++ dec.b UV_N
+  beq @end
+  jmp @loop
+@end:
+  rep #$20
+  .ACCU 16
+  pld
+  plb
+  rts
+@byte:                          ; the next byte of the row (64 columns, then from the start)
+  .ACCU 16
+  tya
+  inc a
+  and #$0007
+  sta.b UV_COL
+  tya
+  and #$00F8
+  ora.b UV_COL
+  tay
+  rts
 URows:
-  .dw 0, 38, 76, 114, 152, 190, 228, 266, 304, 342, 380, 418, 456, 494, 532, 570
+  .dw 0, 38, 76, 114, 152, 190, 228, 266, 304, 342, 380, 418, 456, 494, 532, 570, 608
 UBits:
   .dw 1, 2, 4, 8, 16, 32, 64, 128
 ; --- tiles of the map that get other dots while the game runs (figures of areas $3C, $3E, $46, $4C)

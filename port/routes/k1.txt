@@ -21,5 +21,3 @@ exit 19
 save f19
 exit 20 1
 save f20
-exit 21
-save f21

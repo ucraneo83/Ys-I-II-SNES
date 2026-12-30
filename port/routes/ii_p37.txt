@@ -26,6 +26,7 @@ stairs 82 40 down
 exit 18 4
 stairs 16 78 down
 save ramia
+go 37 37          # below him: from the right side he is not heard, in any build
 talk 37 35
 read 1400
 read 900

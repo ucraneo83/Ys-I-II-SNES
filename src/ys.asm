@@ -202,6 +202,7 @@ mptr   dsb 4                    ; map row, for the original's logic
 .DEFINE LIADR  $05C8           ; place of the row in the map memory
 .DEFINE LITM2  $05B8
 .DEFINE OAM   $0600
+.DEFINE QKEY    $0594           ; L ($20) or R ($10) was pressed; the byte behind it: for so many pictures it still counts (he may be between two cells) (Quick, options.asm)
 .IF BOOK == 2
 .DEFINE UON   $0200             ; unseen.asm
 .DEFINE SKYON   $02C0           ; the scene has the drifting sky (unseen.asm)
@@ -216,6 +217,8 @@ mptr   dsb 4                    ; map row, for the original's logic
 .DEFINE USED  $0400             ; and in which frame it was used last
 .DEFINE SPALOF $0860            ; the original's 16 sprite colour sets -> ours (255 = none)
 .DEFINE SPALP $0870             ; ours -> the original's
+.DEFINE SETUSE $7F7C80          ; per set of ours: the picture (stamp) in which it was needed last
+.DEFINE SETMISS $7F7C90         ; so often a figure found no set
 .DEFINE UPQ   $0880             ; pictures to bring: place * 2, address, bank
 .DEFINE UPMAX 20
 .DEFINE PORTR  $1B4A             ; a large portrait beside the field: 1 left, 2 right, 0 none (port/hooks.txt)
@@ -801,7 +804,23 @@ Buttons:
   sta.l $7E2249
   rep #$20
   .ACCU 16
+  lda padold                    ; L and R: Quick (options.asm)
+  eor #$FFFF
+  and pad
+  and #$0030
+  beq +
+  ora #$1400
+  sta.w QKEY
   rts
++ lda.w QKEY
+  beq +
+  sec
+  sbc #$0100
+  sta.w QKEY
+  cmp #$0100
+  bcs +
+  stz.w QKEY
++ rts
 @snes:
   .dw $0080, $8000, $0040, $4000, $2000, $1000, $0800, $0100, $0400, $0200
 @pce:
@@ -1094,6 +1113,39 @@ Paint:
   rep #$20
   rts
 SpriteSet:                      ; X = our set, A = the original's sprite set, or 16 + one of its map sets (icons)
+.IF BOOK == 2
+  pha
+  lda scene
+  cmp #JSCENE
+  bne +
+  lda 1,s
+  cmp #1
+  bne ++
+  lda.l $7E3E40+3*2             ; set 2's colours to places that nobody uses in set 1 (JOIN1)
+  sta.l $7E3E20+1*2
+  lda.l $7E3E40+6*2
+  sta.l $7E3E20+9*2
+  lda.l $7E3E40+12*2
+  sta.l $7E3E20+12*2
+  lda.l $7E3E40+14*2
+  sta.l $7E3E20+14*2
+  bra +
+++ cmp #6
+  bne +
+  lda.l $7E3E00+5*2             ; set 0's to set 6 (JOIN2)
+  sta.l $7E3EC0+1*2
+  lda.l $7E3E00+7*2
+  sta.l $7E3EC0+4*2
+  lda.l $7E3E00+8*2
+  sta.l $7E3EC0+5*2
+  lda.l $7E3E00+10*2
+  sta.l $7E3EC0+10*2
+  lda.l $7E3E00+13*2
+  sta.l $7E3EC0+13*2
+  lda.l $7E3E00+14*2
+  sta.l $7E3EC0+15*2
++ pla
+.ENDIF
   eor #$0010
   xba
   lsr a
@@ -1108,6 +1160,22 @@ SpriteSet:                      ; X = our set, A = the original's sprite set, or
   ora #$0100
   tay
   plx
+.IF BOOK == 2
+  jsr Convert
+  cpx #$001B*32+32              ; the cursor's set, $0B
+  bne +
+  lda.w SPALP
+  and #$00FF
+  cmp #16
+  bcc +
+  cmp #32
+  bcs +
+  lda #0                        ; with a menu's icons it is the set of the black covers too: he uses neither colour 1 nor 15
+  tyx
+  sta.l CGBUF-32+1*2,x
+  sta.l CGBUF-32+15*2,x
++ rts
+.ENDIF
 Convert:                        ; 16 colours from $3C00+X to CGBUF+Y
   lda #16
   sta cnt
@@ -3558,7 +3626,11 @@ Actor:
   adc clsc
   tsb partf                     ; the header can also ask for a place in front of the map (bit 7)
   and #$000F
+.IF BOOK == 2
+  jsr SetFor
+.ELSE
   jsr GetSet
+.ENDIF
   asl a
   xba                           ; our colour set in bits 9-11
   ldx partf
@@ -4101,21 +4173,88 @@ GetCell:
   jmp @here
 
 GetSet:                         ; A = the original's sprite colour set -> A = ours
+.IF BOOK == 2
+  ldx scene                     ; the last scene: two pairs of figures share a set
+  cpx #JSCENE
+  bne +
+  ldx #0
+  cmp #2
+  beq ++
+  ldx #JOIN2-JOIN1
+  cmp #0
+  bne +
+++ jsr JoinTiles
++
+.ENDIF
   sta tmp
   tax
   lda.w SPALOF,x
   and #$00FF
   cmp #$00FF
-  bne @end
+  beq @new
+  pha                           ; it has it already: needed in this picture
+  asl a
+  tax
+  lda stamp
+  sta.l SETUSE,x
+  pla
+  rts
+@new:
   ldx #0                        ; a free one
 - lda.w SPALP,x
   and #$00FF
   cmp #$00FF
-  beq @free
-  inx
+  bne +
+  jmp @free
++ inx
   cpx #8
   bne -
-  ldx #7                        ; none: the last one
+  lda #0                        ; none: the one that nobody has needed for the longest time, never one of this picture
+  pha                           ; for so long
+  pha                           ; this one
+  ldx #7
+- phx
+  lda.w SPALP,x
+  and #$00FF
+  cmp #16
+  bcs @keep                     ; a menu's icons have it
+  txa
+  asl a
+  tax
+  lda stamp
+  sec
+  sbc.l SETUSE,x
+  cmp 5,s
+  bcc @keep
+  beq @keep
+  sta 5,s
+  lda 1,s
+  sta 3,s
+@keep:
+  plx
+  dex
+  bpl -
+  plx
+  pla
+  beq @full
+  phx
+  lda.w SPALP,x                 ; its owner has none any more
+  and #$00FF
+  tax
+  sep #$20
+  .ACCU 8
+  lda #$FF
+  sta.w SPALOF,x
+  rep #$20
+  .ACCU 16
+  plx
+  bra @free
+@full:                          ; more than eight in one picture: this figure borrows the last one, whose owner keeps his colours. Counted for the tests
+  lda.l SETMISS
+  inc a
+  sta.l SETMISS
+  lda #7
+  rts
 @free:
   sep #$20
   .ACCU 8
@@ -4131,8 +4270,13 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
   rep #$20
   .ACCU 16
   phy
-  tax
   pha
+  asl a
+  tax
+  lda stamp
+  sta.l SETUSE,x
+  lda 1,s
+  tax
   lda tmp
   jsr SpriteSet
   lda upmax                     ; (the colours take the time of four pictures)
@@ -4145,6 +4289,327 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
   ply
 @end:
   rts
+
+.IF BOOK == 2
+; --- a menu's icons take four of the eight colour sets for sprites, its cursor and the black covers one. The other three are for figures that one can see
+SetFor:                         ; Actor: A = the original's colour set of the part at Y -> A = ours
+  pha
+  lda.w SPALP
+  and #$00FF
+  cmp #16
+  bcc @plain                    ; no icons: all eight are for the figures
+  cmp #32
+  bcs @plain
+  lda aflag
+  and #7
+  cmp #1
+  beq @plain                    ; the cursor
+  cmp #2
+  bne @figure
+  lda 1,s                       ; what hides people behind a window: black, colours 1 and 15 of its set. The cursor's set has them as well (SpriteSet)
+  cmp #$000C
+  bne @plain
+  pla
+  lda #$000B
+  jmp GetSet
+@figure:
+  jsr PartSeen
+  bcs @plain
+  lda 1,s                       ; nobody sees it: the set that it has, or a free one, which it gives back as soon as somebody else needs it
+  tax
+  lda.w SPALOF,x
+  and #$00FF
+  cmp #$00FF
+  bne @own
+  ldx #7
+- lda.w SPALP,x
+  and #$00FF
+  cmp #$00FF
+  beq @free
+  dex
+  bpl -
+  lda #0
+@own:
+  plx
+  rts
+@free:
+  pla
+  jsr GetSet
+  pha
+  asl a
+  tax
+  lda stamp
+  dec a
+  sta.l SETUSE,x
+  pla
+  rts
+@plain:
+  pla
+  jmp GetSet
+PartSeen:                       ; Y = the part, pcs -> carry: it is in the picture, and not wholly below the windows. Keeps Y
+  lda house                     ; (a house and a large portrait have their own things in WMAP)
+  bne +
+  lda.w PORTR
+  and #$00FF
+  beq ++
++ sec
+  rts
+++ phy
+  lda pcs
+  sta.w JLINE
+@piece:
+  iny
+  iny
+  lda.w $0003,y                 ; shape
+  and #$00FF
+  sta.w JDOT
+  lda.w $0001,y                 ; first and last column of dots
+  and #$00FF
+  eor #$0080
+  sec
+  sbc #$0080
+  clc
+  adc ax
+  sta.w JPA
+  lda.w JDOT
+  and #1
+  beq +
+  lda #16
++ clc
+  adc #15
+  adc.w JPA
+  bmi @next                     ; left of the picture
+  cmp #256
+  bcc +
+  lda #255
++ sta.w JPB
+  lda.w JPA
+  bpl +
+  lda #0
++ cmp #256
+  bcs @next                     ; right of it
+  sta.w JPA
+  lda.w $0000,y                 ; first and last line
+  and #$00FF
+  eor #$0080
+  sec
+  sbc #$0080
+  clc
+  adc ay
+  sta.w JQA
+  lda.w JDOT
+  and #$0030
+  beq +
+  cmp #$0020
+  lda #16
+  bcc +
+  lda #48
++ clc
+  adc #15
+  adc.w JQA
+  bmi @next                     ; above the picture
+  cmp #FIELDTOP
+  bcc @next
+  cmp #FIELDTOP+128
+  bcc +
+  lda #FIELDTOP+127
++ sta.w JQB
+  lda.w JQA
+  bmi +
+  cmp #FIELDTOP+128
+  bcs @next                     ; below it
+  cmp #FIELDTOP
+  bcs ++
++ lda #FIELDTOP
+++ sta.w JQA
+  jsr PartBare
+  bcs @end
+@next:
+  iny
+  iny
+  dec.w JLINE
+  beq +
+  jmp @piece
++ clc
+@end:
+  ply
+  rts
+PartBare:                       ; dots JPA-JPB, lines JQA-JQB of our picture -> carry: some of it is not below a window. Keeps Y
+  phy
+  ldx #0                        ; dots -> cells from the original's camera, as in WMAP
+- lda pcx
+  and #7
+  clc
+  adc.w JPA,x
+  sec
+  sbc offx
+  lsr a
+  lsr a
+  lsr a
+  sta.w JPA,x
+  cmp #64
+  bcs @out
+  lda pcy
+  and #7
+  clc
+  adc.w JQA,x
+  sec
+  sbc offy
+  lsr a
+  lsr a
+  lsr a
+  sta.w JQA,x
+  cmp #WROWS
+  bcs @out
+  inx
+  inx
+  cpx #4
+  bne -
+@row:
+  lda.w JQA
+  xba
+  lsr a
+  adc.w JPA
+  adc.w JPA
+  tax
+  lda.w JPB
+  sec
+  sbc.w JPA
+  tay
+- lda.l WMAP,x
+  beq @out                      ; the map of the scene shows here
+  inx
+  inx
+  dey
+  bpl -
+  lda.w JQB
+  inc.w JQA
+  cmp.w JQA
+  bcs @row
+  ply
+  clc
+  rts
+@out:
+  ply
+  sec
+  rts
+
+; --- the last scene (34): eight people, Adol and the black that hides two heads behind the text window have ten colour sets, the SNES has eight for sprites. Set 2 goes into set 1 (14 colours together) and
+; set 0 into set 6 (15): each belongs to one figure with one picture of two cells, and this picture gets the numbers that its colours have in the shared set, once, in RAM
+.DEFINE JSCENE  34
+.DEFINE JOINBUF $7F7CA0         ; 640 bytes: of four cells the pictures use the first and the third, so the second picture lies between those of the first
+.DEFINE JPA     $020A           ; (places of unseen.asm, free outside of it) a line's planes, before and after
+.DEFINE JPB     $020C
+.DEFINE JQA     $0212
+.DEFINE JQB     $0214
+.DEFINE JDOT    $0216
+.DEFINE JLINE   $0218
+.DEFINE JREC    $021A
+JoinTiles:                      ; X = JOIN1 or JOIN2 (from JOIN1) -> A = the set to take. Keeps Y
+  stx.w JREC
+  lda.l JOIN1,x                 ; its block in the original's video memory
+  tax
+  lda.l BLOCKS+2,x
+  and #$00FF
+  cmp #$007F
+  bne +
+  jmp @there                    ; done already
++ phy
+  sta gbank
+  lda.l BLOCKS,x
+  sta gsrc
+  ldy #0
+@tile:
+  lda #8
+  sta.w JLINE
+@line:
+  lda [gsrc],y
+  sta.w JPA
+  tya
+  clc
+  adc #16
+  tay
+  lda [gsrc],y
+  sta.w JPB
+  lda #8
+  sta.w JDOT
+@dot:
+  lda #0
+  sep #$20
+  .ACCU 8
+  asl.w JPB+1
+  rol a
+  asl.w JPB
+  rol a
+  asl.w JPA+1
+  rol a
+  asl.w JPA
+  rol a
+  clc
+  adc.w JREC
+  tax
+  lda.l JOIN1+6,x
+  lsr a
+  rol.w JQA
+  lsr a
+  rol.w JQA+1
+  lsr a
+  rol.w JQB
+  lsr a
+  rol.w JQB+1
+  rep #$20
+  .ACCU 16
+  dec.w JDOT
+  bne @dot
+  ldx.w JREC
+  tya
+  clc
+  adc.l JOIN1+4,x               ; its place in JOINBUF
+  tax
+  lda.w JQB
+  sta.l JOINBUF,x
+  lda.w JQA
+  sta.l JOINBUF-16,x
+  tya
+  sec
+  sbc #14
+  tay
+  dec.w JLINE
+  bne @line
+  tya
+  clc
+  adc #16
+  tay
+  cpy #128                      ; the first cell, then the third
+  bne +
+  ldy #256
++ cpy #384
+  bcs +
+  jmp @tile
++
+  ldx.w JREC
+  lda.l JOIN1+4,x
+  clc
+  adc #JOINBUF&$FFFF
+  pha
+  lda.l JOIN1,x
+  tax
+  pla
+  sta.l BLOCKS,x
+  lda #$007F
+  sta.l BLOCKS+2,x
+  ply
+@there:
+  ldx.w JREC
+  lda.l JOIN1+2,x
+  rts
+JOIN1:                          ; block, set to take, place in JOINBUF; number in the old set -> in the shared one
+  .dw $0140, 1, 0
+  .db 0, 3, 3, 1, 3, 3, 9, 13, 4, 3, 3, 3, 12, 3, 14, 3
+JOIN2:
+  .dw $0138, 6, 128
+  .db 0, 2, 14, 2, 12, 1, 2, 4, 5, 2, 10, 4, 2, 13, 15, 2
+.ENDIF
 
 Nmi:
   rep #$30

@@ -14,7 +14,7 @@ What this project adds was written with Claude, an AI model from Anthropic, unde
 Both games are complete, from the opening to the ending, as two ROMs of 8 MB: `Ys Book I.sfc` and `Ys Book II.sfc`. All towns, fields, houses, shops, menus,
 saved games, enemies, bosses, magic, cutscenes, the title screen, the sound effects, and the CD's music and speech, compressed inside the cartridge.
 
-A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full, and in Book II its
+A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full and its
 experience was raised. It opened every chest of both games, owned every item that the shops sell and went through the optional gifts and trades.
 
 Good to know:
@@ -25,7 +25,7 @@ Good to know:
 * Fights, prices and experience are the original's.
 
 What is different from the console, besides the screen: the game also saves by itself when you enter a new place, no loading from CD, the status area always shows place, level, strength,
-defence and the item in your hand, and the title menu has a line NPC STEPS (ORIGINAL or CALM) that slows the leg movement of people in the towns.
+defence and the item in your hand, L and R change the item and the magic without the menu, and the title menu has a line NPC STEPS (ORIGINAL or CALM) that slows the leg movement of people in the towns.
 
 ## Playing
 The cartridge is an 8 MB ExLoROM. It runs in Snes9x, also in RetroArch. Emulators that do not know this kind of cartridge will not run it; it has not been tried on a real console.
@@ -36,6 +36,8 @@ The cartridge is an 8 MB ExLoROM. It runs in Snes9x, also in RetroArch. Emulator
 | A | talk; in Book II also magic |
 | B | use the item in your hand |
 | X or SELECT | menus: gear, items, status, saving |
+| L | Book I: previous item; Book II: next magic |
+| R | next item |
 | START | skips a cutscene |
 
 ## Optional: the CD's own sound (MSU-1)
@@ -50,6 +52,7 @@ On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book
 
 | Build | `Ys Book I.sfc` | `Ys Book II.sfc` | |
 |---|---|---|---|
+| 2026-12-30 | AFDC497C | 826AA656 | L and R change the item (Book II: also the magic); Book II is faster where rooms are still dark, and the people in its last scene and beside the open equipment window have the right colours |
 | 2026-12-29 | 75FB74F3 | 335B6C75 | two freezes gone: when the equipment is closed (both), with the Life Drop (Book II) |
 | 2026-12-28 | 91E522A2 | FF2C97A1 | first public version |
 

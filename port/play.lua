@@ -31,7 +31,7 @@ pics = tonumber(os.getenv("YS_PICS") or "")
 local aid, last = os.getenv("YS_AID") == "1", tonumber(os.getenv("YS_LAST") or "20000")
 local function say(t) log:write(string.format("%d: scene %d cell %d,%d hp %d lv %d gold %d | %s\n", f, w(V.scene), w(V.acx), w(V.acy), w(V.hp), w(V.lv), w(V.gold), t)); log:flush() end
 local function shot(n) local p = io.open(string.format("%s/%06d_%s.png", out, f, n), "wb"); p:write(emu.takeScreenshot()); p:close() end
-local function stop(t) say(t); shot("end"); log:close(); emu.stop(0) end
+local function stop(t) local m = b(0x17C90) | b(0x17C91) << 8; if m > 0 and m < 0xFFFF then t = t .. string.format(" | %d times a figure found no colour set", m) end; say(t); shot("end"); log:close(); emu.stop(0) end
 for l in io.lines(os.getenv("YS_ROUTE")) do l = l:gsub("#.*", ""); local t = {}; for x in l:gmatch("%S+") do t[#t + 1] = x end; if t[1] then t.text = table.concat(t, " "); S[#S + 1] = t end end
 local E = {}; for l in io.lines(os.getenv("YS_EXITS")) do local t = {}; for x in l:gmatch("%S+") do t[#t + 1] = tonumber(x) or x end; E[#E + 1] = t end
 -- the map as he meets it: two cells wide, two layers (the original's rule, $80:525B)
@@ -174,7 +174,7 @@ emu.addEventCallback(function()
     else want[D[f // 40 % 4 + 1][3]] = true end
     if since % 1000 == 0 then say(string.format("boss life %d, nearest %s", w(V.ehp), best and (X .. "," .. Y .. " at " .. best) or "none")) end
     if since > 15000 then stop("not beaten: " .. s.text) end
-  elseif s[1] == "use" then if s[2] and since < 12 then want[s[2]] = true elseif since > 20 and since < 25 then want.b = true elseif since > 90 then done() end      -- use up: turns that way first
+  elseif s[1] == "use" then if s[2] and since < 12 then want[s[2]] = true elseif since > 20 and since < 29 then want.b = true elseif since > 90 then done() end      -- use up: turns that way first. The game wants the button for three of its steps: eight pictures are enough when it is slow
   elseif s[1] == "read" then if since > tonumber(s[2]) then done() elseif f % (tonumber(s[4]) or 30) < (tonumber(s[3]) or 3) then want.a = true end      -- read N [HELD EVERY]: a button for 3 pictures, twice a second
   elseif s[1] == "run" then if since > tonumber(s[3]) then done() else want[s[2]] = true end
   elseif s[1] == "wait" then if since > tonumber(s[2]) then done() end

@@ -132,6 +132,9 @@
 # --- additions (Chronicles)
 81:6EA1 inline jsl AutoSave ; jmp L80_4030   # a scene has opened: the game's own save, in memory; after game over he comes back here
 
+# --- L and R: another thing into his hand or another magic without the menu (src/options.asm)
+82:768E inline jsl Quick ; jsr L80_4B40 ; next 7691
+
 # --- the main menu: the six entries of the table at 82:606E
 82:60F8 task                    # EQUIPMENT
 82:6399 task                    # INVENTORY

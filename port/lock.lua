@@ -115,6 +115,6 @@ if os.getenv("YS_WALK") then
   for l in io.lines(os.getenv("YS_BUILD") .. "/prog.sym") do local b, o, n = l:match("^(%x+):(%x+) (L80_52%x%x)$"); if b then A[n] = tonumber(b, 16) << 16 | tonumber(o, 16) end end
   local q = io.open(dir .. "/walk.txt", "w"); local function r16(a) return emu.read(a, ram) | emu.read(a + 1, ram) << 8 end; local function s8(v) return v >= 128 and v - 256 or v end
   for n, w in pairs({L80_5275 = "from", L80_52EF = "free", L80_52F1 = "blocked"}) do if A[n] then emu.addMemoryCallback(function() if begun and P[pass + 1] then
-    local x, y = (r16(0x63) + s8(emu.read(0x3A, ram))) & 0xFFFF, (r16(0x65) + s8(emu.read(0x3B, ram))) & 0xFFFF; local k = (y & 31) * 64 + (x & 63); local v = emu.read(0x14CE0 + (k >> 3), ram) >> (k & 7) & 1
+    local x, y = (r16(0x63) + s8(emu.read(0x3A, ram))) & 0xFFFF, (r16(0x65) + s8(emu.read(0x3B, ram))) & 0xFFFF; local k = (y & 31) * 64 + (x & 63); local v = emu.read(0x14D2C + (k >> 3), ram) >> (k & 7) & 1
     q:write(string.format("%d %02X %s dir %d cell %d,%d (%d,%d) flags %02X %02X need %02X %s\n", pass + 1, emu.read(0x22, ram), w, emu.read(0x35, ram), x, y, s8(emu.read(0x3A, ram)), s8(emu.read(0x3B, ram)), emu.read(0x0E, ram), emu.read(0x0F, ram), emu.read(0x3C, ram), emu.read(0x200, ram) == 0 and "-" or v == 1 and "seen" or "DARK")); q:flush() end end, emu.callbackType.exec, A[n], A[n], emu.cpuType.snes, emu.memType.snesMemory) end end
 end

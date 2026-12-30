@@ -148,6 +148,9 @@ A12:6FC4 inline pha ; jsl F81_7786 ; pla ; jsl Light+$800000 ; rts      # the li
 # --- additions (Chronicles)
 81:6EA1 inline jsl AutoSave ; jmp L80_4030   # a scene has opened: the game's own save, in memory; after game over he comes back here
 
+# --- L and R: another thing into his hand without the menu (src/options.asm)
+82:7649 inline jsl Quick ; jsr L80_4B40 ; next 764C
+
 # --- the main menu: the six entries of the table at 82:606E
 82:60F8 task                    # EQUIPMENT
 82:638D task                    # INVENTORY

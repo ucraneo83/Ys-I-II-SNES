@@ -106,7 +106,7 @@ The low three bits of a ROM bank are those of the original's bank: a task's bank
 * A person's picture has several parts, each with its own colours, ended by 0 (`@part` in `Actor`); in the field there is only one.
 * One vertical blank carries 2,560 bytes (VBYTES): what windows and text need goes off the sprite pictures of that frame. More = lost lines.
 * Portraits are converted by `port/conv_logic.py` (kind 1 tiles, kind 2 map); the original's unpacker calls get the map byte by byte (`StreamByte`).
-* L and R (test only) are refused while he could not use a door either: in a house, with a window open, during an event (bits 3, 4 of $25).
+* The jump to other scenes by L and R is for tests only (for the player they change the item, YS2.md) and is refused while he could not use a door either: in a house, with a window open, during an event (bits 3, 4 of $25).
 
 ## Doors, the dark mines, bosses (milestone 8)
 * Doors and walls that break (`src/map.asm`): the original changes the unpacked map in its memory and the picture. Our maps stay in the ROM behind a table with the
