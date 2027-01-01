@@ -8,6 +8,10 @@
 .DEFINE COLTAB  $C0E000         ; the original's 512 colours
 .DEFINE BLOCKS  $7FA000         ; per 256 words of the original's video memory: where the pictures lie (address, bank)
 .DEFINE CGBUF   $7FA200         ; our colours: 6 sets for the map, 8 for sprites (from byte 256 on)
+.DEFINE CGPREV  $7F6D00         ; what they were made from (the same places: 512 bytes; the start clears both)
+.DEFINE LMB     $7F6F00         ; the 20 cells that cover the edge of the light (MaskEdge): the first one + $8000, 0 = none
+.DEFINE LMT     $7F6F02
+.DEFINE LMS     $7F6F10         ; which quarters of each cover (by the low five bits of its number)
 .DEFINE PACKFILE $0520          ; the file read last
 .DEFINE PACKPTR $0522           ; pictures of the block asked for last (address, bank)
 .DEFINE PACKN   $0526           ; 256-word blocks
@@ -131,6 +135,10 @@ LoadFile:                       ; A = file: only its packed blocks matter. The a
 + sta.w PACKFILE
   rtl
 LoadArea:                       ; file $2E49: 32 KB for $8000-$FFFF, and its code
+  lda #45                       ; what about the music? (Song, SongWait)
+  sta.l SONGW
+  lda #1
+  sta.l SONGK
   lda.w $2E49
   sta.w PACKFILE
   jsl AreaIn
@@ -297,6 +305,10 @@ ForgetCells:                    ; the pictures in our video memory are not valid
   dex
   bpl -
   ldx #$01FE
+  lda #$FFFF
+  stz.w PKOK                    ; (the portrait is drawn anew)
+  lda #0                        ; (no cells for the edge of the light)
+  sta.l LMB
   lda #$FFFF
 - sta.w SLOTOF,x
   dex

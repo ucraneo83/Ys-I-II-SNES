@@ -99,6 +99,7 @@ A0C:73EC jumps 73F3,7456
 82:7037 skip                    # the life gauge and number
 
 # --- loading: areas, tiles and pictures come converted from the ROM
+82:7CA5 inline jsl SongScene ; lda.b $6D ; next 7CA7          # every change of scene: what about the music?
 82:7D11 native LoadArea        # file $2E49 from the disc
 82:7AF6 inline lda.b #1 ; sta.w DPAGE+frozen ; next 7B11    # LOAD, SAVE: the original shows a second page of its map with a copy of the picture; ours just stands still
 82:7B2F inline stz.w DPAGE+frozen ; next 7B3C
@@ -139,7 +140,7 @@ A12:744A native MaskFill
 A12:7352 skip                   # clears a mask of the boss
 A12:6FC4 inline pha ; jsl F81_7786 ; pla ; jsl Light+$800000 ; rts      # the light in the dark mines: it recolours map cells around the hero (ys.asm)
 80:4BB4 native AreaEvent        # event code of the area, address in $44
-82:7719 inline lda.b #$20 ; sta.b $41 ; jsl F81_6019 ; next 7720      # the box of GAME OVER: 32 cells instead of 36, else its right side lies outside of our picture
+82:7719 inline lda.b #4 ; sta.w $1B4A ; lda.b #$20 ; sta.b $41 ; jsl F81_6019 ; next 7720      # the box of GAME OVER: 32 cells instead of 36, else its right side lies outside of our picture
 82:7720 inline jsl GameOver ; next 772F      # game over: its message; the status area adds PRESS START
 82:7853 native FadeStep         # colours at brightness $8B
 82:7363 native EnemyLife        # X = the enemy just hit

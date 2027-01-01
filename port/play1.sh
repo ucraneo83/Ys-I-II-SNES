@@ -7,6 +7,6 @@ W="a2:0:0 a3:110:700 b1:380:0 c1:480:0 c2:560:0 c3:565:900 d1:710:0 e1:965:0 f1:
 first=${1:-a2}; last=${2:-p4}; on=; from=new; [ $first = a2 ] && : > $R/done.txt; date
 for w in $W; do IFS=: read n e g <<< "$w"; if [ -z "$on" ]; then [ $n = $first ] && on=1 || { from=y_$n; continue; }; fi
   [ $n = p4 ] && export YS_LIFE=250      # the last fight: eight fireballs of 20 in one picture are more than he has, and this player does not step aside
-  YS_MSU=$P/exp.lua YS_EXP=$e YS_GOLD=$g YS_LAST=60000 YS_AID=1 YS_STUCK=2000 LIMIT=${LIMIT:-590} TAIL=1 bash run_play.sh y_$n $n $from > $R/$n.txt 2>&1; L=$YS_HOME/test/play_y_$n/play.txt
+  YS_MSU=${YS_LUA:-$P/exp.lua} YS_EXP=$e YS_GOLD=$g YS_LAST=60000 YS_AID=1 YS_STUCK=2000 LIMIT=${LIMIT:-590} TAIL=1 bash run_play.sh y_$n $n $from > $R/$n.txt 2>&1; L=$YS_HOME/test/play_y_$n/play.txt
   if grep -q "the route is done" $L; then echo "$n ok: $(tail -1 $L | cut -c1-140)" | tee -a $R/done.txt; from=y_$n; else echo "$n STOPPED: $(tail -2 $L | cut -c1-200 | tr '\n' '/')"; exit 1; fi; [ $n = $last ] && break; done; date
 grep -l "TRAP\|RUNAWAY\|no colour set" $YS_HOME/test/play_y_*/play.txt | sed 's/^/LOOK: /'; echo "chain over: $(wc -l < $R/done.txt) stretches"

@@ -50,6 +50,10 @@ else:
         run(130); a = shot(); is_ = w16(V['scene']); got.append((f'{s}a' + ('' if is_ == s else f' is {is_}'), a))
         for k in ('down', 'left', 'up', 'right', 'down', 'right'): run(18, k)
         b = shot(); got.append((f'{s}b', b)); run(20); run(5, 'x'); run(50); c = shot(); got.append((f'{s}c', c))
+        if book == 1 and ram[0x598]:                       # the dark mines: beside the open menu nothing may shine outside of his light (2026-12-30: enemies did)
+            q = np.asarray(c.convert('L').resize((256, c.height)))[16:144].astype(int); y, x = np.mgrid[:128, :256]; ax, ay = w16(V['adx']) - w16(V['camx']), w16(V['ady']) - w16(V['camy'])
+            n = int(((q > 40) & ((x - ax) ** 2 + (y - ay) ** 2 > 60 ** 2) & ~((x < 110) & (y < 76))).sum())
+            if n: bad.append(f'scene {s}: {n} dots shine in the dark beside the menu')
         for _ in range(3): run(4, 'b'); run(16)
         if ram[0x5F6]: bad.append(f'scene {s}: TRAP {ram[0x5FA]:02X}:{w16(0x5F8):04X}'); break
         if np.asarray(a.convert("L"))[24:150].std() < 2: bad.append(f'scene {s}: nothing on the picture')

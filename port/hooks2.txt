@@ -96,6 +96,7 @@
 82:7081 skip                    # the life gauge and number
 
 # --- loading: areas, tiles and pictures come converted from the ROM
+82:7F04 inline jsl SongScene ; lda.b $6D ; next 7F06          # every change of scene: what about the music?
 82:7F70 native LoadArea        # file $2E49 from the disc
 82:7AA5 inline lda.b #1 ; sta.w DPAGE+frozen ; next 7AC0    # LOAD, SAVE: the original shows a second page of its map with a copy of the picture; ours just stands still
 82:7ADE inline stz.w DPAGE+frozen ; next 7AEB
@@ -123,7 +124,7 @@
 # --- later milestones
 80:4A01 inline jml Reset          # back to the title
 80:4BB4 native AreaEvent        # event code of the area, address in $44
-82:775E inline lda.b #$20 ; sta.b $41 ; jsl F81_6019 ; next 7765      # the box of GAME OVER: 32 cells instead of 36, else its right side lies outside of our picture
+82:775E inline lda.b #4 ; sta.w $1B4A ; lda.b #$20 ; sta.b $41 ; jsl F81_6019 ; next 7765      # the box of GAME OVER: 32 cells instead of 36, else its right side lies outside of our picture
 82:7765 inline jsl GameOver ; next 7774      # game over: its message; the status area adds PRESS START
 82:7898 native FadeStep         # colours at brightness $8B
 82:73A8 native EnemyLife        # X = the enemy just hit
@@ -145,7 +146,13 @@
 82:6BF0 native DrawIcon
 82:6700 inline pha ; cmp.b #$20 ; bne + ; lda.b #0 ; + ; sta.b $11 ; pla ; next 6702      # saved games: $2000 on is the original's zero page, ours lies at 0
 82:6754 inline cmp.b #$20 ; bne + ; lda.b #0 ; + ; sta.b $11 ; next 6756
-# --- large portraits beside the field (Feena, Reah, Dark Fact): our view goes to their side (Camera, PORTR)
+# --- the large portraits beside the field (areas $46, $48 and $4C, the last one Feena at the end): our view goes to their side (Camera, PORTR)
+A48:6B18 inline sta.w $2EF8,y ; lda.b #3 ; sta.w $1B4A ; lda.b #0 ; rts
+A48:6B30 inline stz.w $1B4A ; rts
+A46:6D4C inline sta.w $2EF8,y ; lda.b #3 ; sta.w $1B4A ; lda.b #0 ; rts
+A46:6D64 inline stz.w $1B4A ; rts
+A4C:7048 inline sta.w $2EF8,y ; lda.b #3 ; sta.w $1B4A ; lda.b #0 ; rts
+A4C:7060 inline stz.w $1B4A ; rts
 # --- the last fight is won: the ending and the names of its makers (films 2 and 3), then back to the title
 A4C:6F3A inline ldx.b #0 ; lda.b #2 ; jsl FilmGo ; jml Reset
 

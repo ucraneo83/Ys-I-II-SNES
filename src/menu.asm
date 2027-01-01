@@ -114,6 +114,7 @@ IconPictures:                   ; from PutPictures, 16-bit registers: the pictur
   sta.w KEY,y
   sta.w KEY+1,y
   sta.w SLOTOF,x
+  stz.w PKOK                    ; (a large portrait is drawn anew)
 + inx
   bpl -
   rep #$30

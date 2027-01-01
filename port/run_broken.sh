@@ -4,7 +4,7 @@
 export YSD=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) YS_HOME=${YS_HOME:-$HOME/ys}
 S=$YSD; W=$YS_HOME/broken; mkdir -p $W; part=${1:-abcde}
 make() {   # NAME FILE PERL
-  mkdir -p $W/$1; cp -r $S/src $S/port $S/tools $W/$1/; perl -0pi -e "$3" $W/$1/$2; cmp -s $W/$1/$2 $S/$2 && echo "$1: nothing changed"
+  mkdir -p $W/$1; cp -r $S/src $S/tools $W/$1/; tar -C $S -c --exclude=port/lab port | tar -C $W/$1 -x; perl -0pi -e "$3" $W/$1/$2; cmp -s $W/$1/$2 $S/$2 && echo "$1: nothing changed"
   mkdir -p $W/$1/build; cp $YS_HOME/build/data.bin $YS_HOME/build/data2.bin $YS_HOME/build/data2.bin.areas $W/$1/build/
   YS_FILMS_FROM=$YS_HOME/build YS_SRC=$W/$1 YS_BUILD=$W/$1/build bash $S/port/slot.sh bash $W/$1/tools/build.sh code > $W/$1/build.log 2>&1; tail -1 $W/$1/build.log | grep -q checksum || { echo "$1 does not build"; tail -3 $W/$1/build.log; }
 }
@@ -63,7 +63,7 @@ if [[ $part == *e* ]]; then
   make voice src/load.asm 's/  cmp\.w \$2E49\n  beq \+\n  inc a\n/  cmp.w \$2E49\n  nop\n  nop\n  inc a\n/' &              # after a spoken text the pictures of the area are not found (Goban, the prisoner, Luta Gemma)
   wait
   make covers src/ys.asm 's/  cmp #MCOVER\n  beq \@solid\n/  cmp #MCOVER\n  bra \@mixed\n/' &                                  # every cell of a window over a portrait loads its own picture
-  mkdir -p $W/reah; cp -r $S/src $S/port $S/tools $W/reah/; perl -0pi -e 's/if d >= 0x6000 and BOOK == 1: continue/if d >= 0x6000 or d == 0x506: continue/' $W/reah/port/conv_logic.py       # Reah's portrait is missing
+  mkdir -p $W/reah; cp -r $S/src $S/tools $W/reah/; tar -C $S -c --exclude=port/lab port | tar -C $W/reah -x; perl -0pi -e 's/if d >= 0x6000 and BOOK == 1: continue/if d >= 0x6000 or d == 0x506: continue/' $W/reah/port/conv_logic.py       # Reah's portrait is missing
   YS_SRC=$W/reah YS_BUILD=$W/reah/build bash $W/reah/tools/build.sh > $W/reah/build.log 2>&1 || echo "reah does not build"; wait
   make tempo src/sound.spc 's/mov \$FA, #133/mov \$FA, #150/'; YS_BUILD=$W/tempo/build YS_TAG=_tempo JOBS=1 bash $S/test/run_sound.sh music2 | grep -q " 0 wrong" && echo "tempo: NOT NOTICED" || echo "tempo: noticed (run_sound.sh)"      # the sound chip's driver runs too slowly
   make chunk src/stream.asm 's/adc #102/adc #99/'; YS_BUILD=$W/chunk/build YS_TAG=_chunk JOBS=1 YS_CASES=loop bash $S/test/run_stream.sh 3 | grep -q "WRONG" && echo "chunk: noticed (run_stream.sh)" || echo "chunk: NOT NOTICED"      # every third byte of the music from the cartridge comes from the wrong place
