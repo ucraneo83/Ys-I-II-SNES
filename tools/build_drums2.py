@@ -3,7 +3,7 @@
 its drums; the chip's own pieces lie in the slot one at a time, with their own waves, so that they can play on when the area changes.
 The sound chip's memory: $0A00 directory, addresses, waves and effects of the area; $2700 player (DRCODE), then its head, + $146 the correction of the clocks; $28A0 slot and drums, up to the books at $B700 (belfry: up to the bell).
 BUILD/: drmem.inc (first call, without PIECES), later sound.img (the program and the first area's set), drums.bin (.len), drums.inc (tables), sndarea.inc (which block is an area's set). Never commit what it makes."""
-import os, struct, subprocess, sys
+import os, re, struct, subprocess, sys
 D, R, TIMING, L, B = sys.argv[1:6]; PIECES = [int(x) for x in sys.argv[6:]]; CODE, CODELEN, SLOT, TOP, BASE = 0x2700, 0x148, 0x28A0, 0xB700, 0xE080; HEAD = CODE + CODELEN
 if not PIECES: open(B + '/drmem.inc', 'w').write(f'.DEFINE TWO 1\n.DEFINE SLOTAT ${SLOT:04X}\n.DEFINE DRCODE ${CODE:04X}\n.DEFINE DRHEAD ${HEAD:04X}\n'); sys.exit(0)
 code, extra, driver = (open(f'{B}/{n}.bin', 'rb').read() for n in ('drumcode', 'extra', 'driver')); assert len(code) <= CODELEN - 2, f'{len(code)} bytes of the player'; assert len(extra) <= 0x100, f'{len(extra)} bytes of extra.spc'; assert len(driver) <= 0x800, f'{len(driver)} bytes of program'
@@ -32,6 +32,7 @@ for n, d in own: block(f'own piece {n:02X}, places of its waves', 0x0AC0, d[:60]
 FRONT = sorted({-(-(len(d) - 60) // 3) * 3 for n, d in own}); assert SLOT + FRONT[-1] <= TOP          # the front of a drum set in parts, so that a jingle spoils only the first: at most five
 FRONT = [f for k, f in enumerate(FRONT) if k == len(FRONT) - 1 or FRONT[k + 1] > f * 1.25]; FRONT = FRONT[:1] + FRONT[1:][-5:]
 when = {int(l.split()[0]): [float(x) for x in l.split()[1:]] for l in open(TIMING) if l[0] != '#'}; start_of = []; div = {n: int(open(f'{R}/{n}/div.txt').read()) & 127 for n in PIECES}
+_ = [[int(x, 16) for x in re.search('Pitch' + h + r':[^\n]*\n\s*\.db ([^\n]*)', open(D + '/src/sound.spc').read())[1].replace('$', '').split(',')] for h in 'LH']; PITCH = [a | b << 8 for a, b in zip(*_)]          # the pitches the player really uses (rounded down: 17 gives 963, not 964)
 for n in PIECES:
     ram = open(f'{R}/{n}/ram.bin', 'rb').read(); a0, moved, vol = [float(x) for x in open(f'{R}/{n}/meta.txt').read().split()[:3]]; start, rate, ci, total, per = when[n]; regs = {}; strokes = []; smp = {}
     for l in open(f'{R}/{n}/d.txt'):
@@ -54,8 +55,8 @@ for n in PIECES:
         ev.extend((wait(b), use.index(q) | c << 4, v))
     ev.extend((wait(last), 0xFF, 0)); end = bell[1] if n == 15 else TOP; end -= (end - SLOT) % 3; evat = end - len(ev) - 3; ev.extend((254, evat + mark & 255, evat + mark >> 8)); img = bytearray(0x10000); at = SLOT; place = {}          # (15 is the belfry's piece)
     for q in sorted(use, key=lambda q: count[q]): place[q] = at; img[at:at + len(smp[q])] = smp[q]; at += len(smp[q])
-    free = evat - at; assert free >= 0, f'piece {n}: {-free} bytes too many'; assert evat > SLOT + max(len(d) - 60 for m, d in own if m in (6, 7)), f'piece {n}: a jingle would spoil its strokes'; img[evat:end] = ev; pitch = round(16384 / div[n]); size = 104 * 17 if per == 17 else 59 * 30; fix = round(size * (1 - pitch / (16384 / div[n])) * 256); assert -256 < fix < 256
-    head = struct.pack('<BBHBB', len(use), int(vol), evat, 3 if vol >= 80 else 4, 0) + b''.join(struct.pack('<HHB', place[q], next(x[4] for x in strokes if x[1] == q), 0) for q in use); assert HEAD + len(head) <= SLOT; img[CODE:CODE + len(code)] = code; img[HEAD - 2:HEAD] = bytes([fix & 255, fix < 0]); img[HEAD:HEAD + len(head)] = head
+    free = evat - at; assert free >= 0, f'piece {n}: {-free} bytes too many'; assert evat > SLOT + max(len(d) - 60 for m, d in own if m in (6, 7)), f'piece {n}: a jingle would spoil its strokes'; img[evat:end] = ev; pitch = PITCH[div[n] - 10]; size = 104 * 17 if per == 17 else 59 * 30; fix = round(size * (1 - pitch / (16384 / div[n])) * 256); assert -256 <= fix < 512
+    head = struct.pack('<BBHBB', len(use), int(vol), evat, 3 if vol >= 80 else 4, 0) + b''.join(struct.pack('<HHB', place[q], next(x[4] for x in strokes if x[1] == q), 0) for q in use); assert HEAD + len(head) <= SLOT; img[CODE:CODE + len(code)] = code; img[HEAD - 2:HEAD] = struct.pack('<h', fix); img[HEAD:HEAD + len(head)] = head
     start_of.append(len(blocks)); cuts = [SLOT] + [SLOT + f for f in FRONT if SLOT + f < end]
     for a, z in zip(cuts, cuts[1:]): block(f'piece {n}, front', a, bytes(img[a:z]))
     block(f'piece {n}, player and head', CODE, bytes(img[CODE:HEAD + len(head)])); a = cuts[-1]

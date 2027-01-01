@@ -88,15 +88,19 @@ Round:                          ; YA = what is in store now, exactly - if we not
   addw ya, DWT
   movw DWT, ya
 @small:
-.IFDEF TWO                      ; Ys II: every piece has its own rate and store; the blocks (of 256) come with its set, and whether a whole one goes off again
+.IFDEF TWO                      ; Ys II: every piece has its own rate and store; the blocks (of 256) come with its set
   mov a, DERR
   clrc
   adc a, !DRHEAD-2
   mov DERR, a
   bcc +
   incw DWT
-+ mov a, !DRHEAD-1
++ mov a, !DRHEAD-1               ; whole blocks besides: 0, 1 (divider 17: the pitch is 963, not 963.76) or 255 = one less
   beq +
+  bmi @less
+  incw DWT
+  bra +
+@less:
   decw DWT
 + movw ya, DT1
 .ELSE

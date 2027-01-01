@@ -127,6 +127,15 @@ $5800 on); chunks of 30 blocks; dividers 12 to 17, so the correction of the cloc
   picture: 1.5 s until the music in Ys I, 2.2 s at most in Ys II (the console's drive 1.7 s). Before, the picture stood still for a second (also in the test ROMs FAC5F908 and 28596352).
 
 
+## Songs 10 and 11 of Ys II drifted (found and mended 2027-01-01)
+* AA5054B4: the drums of 10 and 11 ran ahead of the music by 1.05 ms every second and never came back (65 ms after a minute). `build_drums2.py` worked the clocks out for the pitch 964 (16384 / 17 rounded); the player's table has 963 (rounded down). All other
+  dividers round the same way. Only 13, 16 and 17 had been measured over a minute. The pitches are now read from `src/sound.spc`, the correction is a signed word (`Round` in `src/extra.spc`: 1 and 104/256 blocks a round). The music itself is untouched; Ys I and the builds without drums
+  are byte for byte as before. New build of Ys II: 86607A4B.
+* `test/drum_drift.py PIECE WAV ...` notices it (10 and 11 on the old build WRONG, 15 right). On the new build all 11 songs of Ys II and the 6 of Ys I: 0.0 ms a second, -2 to +2 ms beside the music; song 12 is given as +10, but its strokes one by one lie where the CD's are (bass drum, snare,
+  hi-hats within 0.3 ms): the CD has other instruments in that band there.
+* Against the CD (`tools/drums/cmpcd.py`, which now lays the whole recording over the track at once: short pieces of music that repeats fit in several places), 6 to 9 kHz without and with the drums: 9 -38.9 and -5.4 dB, 10 -39.5 and 0, 12 -42.2 and -5.6, 14 -41.8 and -2.6, 15 -40.2 and -2.9,
+  16 -49.2 and -8.8, 20 -37.4 and -3.5 (20 by the old way of laying it over). Below 4 kHz both are within 1.7 dB of the CD but for 20.
+
 ## The drums as one file (2026-12-31)
 * `tools/drumpack.py pack 1|2 FILE.drums`: what a build needs of `~/ys/drums` or `~/ys/drums2` (sounds, strokes, the packed recordings without their drums) in one file, 2.7 MB for Ys I and 3.2 MB for Ys II. Put into `~/ys` as `Ys Book I.drums` / `Ys Book II.drums`, `tools/build.sh` and
   `tools/build2.sh` unpack it by themselves if the material is missing; the separation (Demucs) and everything after it is not needed then. `unpack` never replaces other drums that are there.
