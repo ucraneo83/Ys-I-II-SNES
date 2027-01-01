@@ -1,0 +1,6 @@
+-- the scripted player with the music and the drums written down, picture by picture (YS_OUT/dr.txt, for tools/drums/drlog.py; needs a build with drums)
+dofile((os.getenv("YSD") or ".") .. "/port/play_music.lua")
+local f = 0; local o = io.open(os.getenv("YS_OUT") .. "/dr.txt", "w"); local ram, dsp, spc = emu.memType.snesWorkRam, emu.memType.spcDspRegisters, emu.memType.spcRam; local function b(a) return emu.read(a, ram) end; local function s(a) return emu.read(a, spc) end; local function w(a) return s(a) | s(a + 1) << 8 end
+o:write("f trk left cnt set new act | son fill dst dwt dpt used | env0 1 2 3 4 5 6 | fb slot bad arm\n")
+emu.addEventCallback(function() f = f + 1; if f > 100 then local d = w(0xE2); if d > 32767 then d = d - 65536 end
+  o:write(string.format("%d %d %d %d %d %d %d | %d %d %d %d %04X %02X | %d %d %d %d %d %d %d | %d %d %d %d\n", f, b(0x1B53), b(0x1B48) | b(0x1B49) << 8, b(0x1F03), b(0x21F), b(0x1B5A), b(0x1B5E), s(0xC4), w(0xC5), s(0xDE), d, w(0xE0), s(0xE4), emu.read(8, dsp), emu.read(24, dsp), emu.read(40, dsp), emu.read(56, dsp), emu.read(72, dsp), emu.read(88, dsp), emu.read(104, dsp), b(0x1B74), b(0x1F00), b(0x1F01), b(0x1F04))) end; if f % 100 == 0 then o:flush() end end, emu.eventType.endFrame)

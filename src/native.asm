@@ -14,6 +14,9 @@
 .DEFINE GETX    $05EB
 .DEFINE GETP    $05EC
 .DEFINE SNDN    $05FB
+.DEFINE SONGW   $7F6F40         ; another scene: so many passes to wait for the music that it wants (SongWait)
+.DEFINE SONGA   $7F6F41         ; not 0: this is the first music since then
+.DEFINE SONGK   $7F6F42         ; 1 = with it came another area (file): if it wants no music, the old one ends, as on the original; within an area it goes on then
 .DEFINE SNDQ    $05E0           ; the last 8 sound numbers asked for
 .DEFINE SONG    $05FC
 .DEFINE PBMAP   $0510           ; program bank for each of the original's page-3 banks (low three bits)
@@ -165,7 +168,30 @@ Div16:                          ; $F8,$F9 / $FA,$FB -> $FC,$FD, the rest in $FE,
   bne +
   sta.b $FC
   bra @end
-+ lda.b $F8
++ cmp.w #$0100
+  bcs @long
+  lda.b $F8                     ; a divisor of 8 bits: the console's own divider (nobody uses it in an interrupt)
+  sta.l $004204
+  sep #$20
+  .ACCU 8
+  lda.b $FA
+  sta.l $004206
+  rep #$20                      ; it takes 16 cycles
+  .ACCU 16
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda.l $004214
+  sta.b $FC
+  lda.l $004216
+  sta.b $FE
+  bra @end
+@long:
+  lda.b $F8
   sta.b $FC
   stz.b $FE
   ldx.w #16
@@ -199,23 +225,93 @@ Sound:                          ; A = number; keeps X and Y
   sta.w SNDQ,x
   plx
   rtl
+; Music in another scene. On the original a new area makes the drive read: silence, and every piece begins again; between scenes of one area (field and village) the old piece fades and goes on from there on the way back.
+; Here (the maintainer's rule) it is the same everywhere: the same piece simply goes on; for another one the old one is silent at once and the new one begins from its beginning. So the old one plays until the scene has
+; said what it wants
+SongScene:                      ; $7CA5 (Ys II $7F04), every change of scene, before its music is asked for
+  lda #45
+  sta.l SONGW
+  lda #0
+  sta.l SONGK
+  rtl
+SongWait:                       ; once per pass, 8 bits, data bank $7E: the scene did not want any
+  lda.l SONGW
+  beq +
+  dec a
+  sta.l SONGW
+  bne +
+  lda.l SONGK
+  beq +
+  stz.w $319A
+  stz.w $319B
+  lda #$81
+  jsl Sound
+  jmp SongPause
++ rtl
 Song:                           ; $5CDE: A = number of the music: below $30 a track of the disc, else chip music + $30
   pha
-  jsl SongEnd
+  lda.l SONGW
+  sta.l SONGA
+  lda #0
+  sta.l SONGW
+.IF BOOK == 2                   ; rooms behind stairs within a scene (the priests', the ice caves'): the chip's music 8 and 12 belong to them alone. In and out again counts as another scene
+  lda.w $319A
+  beq ++
+  cmp #$30
+  lda 1,s
+  bcc +
+  cmp #$30                      ; out of the room: the disc again
+  bcs ++
+  lda.w $319A
++ cmp #$38
+  beq +
+  cmp #$3C
+  bne ++
++ lda #1
+  sta.l SONGA
+++
+.ENDIF
+  lda.l SONGA
+  beq +
+  lda 1,s
+  cmp #$30
+  bcc +
+  cmp.w $319A                   ; the sound chip's own, and the same as in the area before: it goes on
+  bne +
+  pla
+  rtl
++ jsl SongEnd
   pla
   sta.w $319A
   cmp #$30
-  bcc +
+  bcc ++
+  pha
+  lda.l SONGA
+  beq +
+  lda.w $319C
+  bne +
+  jsl SongPause                 ; the disc is silent at once
++ pla
+  sec
   sbc #$30
-  bra Sound
-+ pha
+  jmp Sound
+++
+  pha
+  lda.l SONGA
+  beq +
+  lda #$81                      ; the sound chip's own music as well
+  jsl Sound
++ pla
+  pha
   lda.w $319C                   ; (a track that is played once goes on)
   beq +
   pla
   rtl
 + pla
+  cmp.w $319B                   ; the same one: it goes on, at full volume (an area's code can clear $319B: then it shall begin again)
   sta.w $319B
-  cmp.w MSUTRK                  ; the same one: it goes on, at full volume. (The original begins it again after every new area, because the disc was needed for that)
+  bne SongRepeat
+  cmp.w MSUTRK                  ; (something else was played meanwhile, or it was stopped: it has to begin again)
   bne SongRepeat
   lda #0
   jmp SongFade
@@ -243,9 +339,11 @@ SongGo:                         ; A = 1: once, 3: again and again
   sta.w MSUTRK
   pla
   sta.w STRCTL
-  lda #0
-  sta.w STRCMD
-  inc a
+  lda.l SONGA                   ; in a new area the old piece stops first ($94): in Ys II the area's sounds come before the new one
+  beq +
+  lda #$94
++ sta.w STRCMD
+  lda #1
   sta.w STRNEW
   rtl
 + lda #0
@@ -656,15 +754,59 @@ MapCellY:
 ; --- the masks. The original's video address of a mask is its number * 64 words behind page $364A.
 .ACCU 8
 .INDEX 8
-MaskPair:                       ; $81:7B1C as a whole, for the usual case without a window: what covers somebody in the cell $3A,$3B and the one to its right -> 8 lines
-  lda.w WOPEN                   ; of his mask. Carry clear: not done (a window or a house)
-  beq +
-  clc
-  rtl
-+ phd
+.DEFINE MWA     $1B28            ; MaskPair: a window lies over the first cell, over the second (its word there, else 0)
+.DEFINE MWB     $1B2A
+MaskPair:                       ; $81:7B1C as a whole: what covers somebody in the cell $3A,$3B and the one to its right -> 8 lines of his mask. Carry clear: not done (a house, or a window with
+  lda.w WOPEN                   ; something else than words that cover everything)
+  bne @window
+@usual:
+  phd
   rep #$30
   .ACCU 16
   .INDEX 16
+  stz.w MWA
+  stz.w MWB
+  bra @go
+@not16:
+  sep #$30
+  .ACCU 8
+  .INDEX 8
+@not:
+  clc
+  rtl
+@window:                        ; words of $E000 and more cover everything (81:7B2B); 0 = here is no window, the map shows
+  lda.w DPAGE+house
+  bne @not
+  lda.b $3B
+  cmp #WROWS
+  bcs @not
+  lda.b $3A
+  cmp #47
+  bcs @not
+  rep #$30
+  .ACCU 16
+  .INDEX 16
+  and.w #$00FF
+  asl a
+  sta.w MWA
+  lda.b $3B
+  and.w #$00FF
+  xba
+  lsr a
+  ora.w MWA
+  tax
+  lda.l WMAP+2,x
+  beq +
+  cmp.w #$E000
+  bcc @not16
++ sta.w MWB
+  lda.l WMAP,x
+  beq +
+  cmp.w #$E000
+  bcc @not16
++ sta.w MWA
+  phd
+@go:
   lda.w #DPAGE
   tcd
   lda.w $003A
@@ -695,12 +837,20 @@ MaskPair:                       ; $81:7B1C as a whole, for the usual case withou
   sta.b mptr
   lda.w ROWBK,x
   sta.b mptr+2
+  lda.w MWA
+  bne +
   lda.w DCX
   jsr @side
-  sta.w $0010
+  bra ++
++ jsr @full
+++ sta.w $0010
+  lda.w MWB
+  bne +
   lda.w DCX
   inc a
   jsr @side
+  bra @have
++ jsr @full
 @have:
   sta.w $0012
   sep #$30
@@ -713,6 +863,9 @@ MaskPair:                       ; $81:7B1C as a whole, for the usual case withou
   .ACCU 16
   .INDEX 16
 @below:                         ; outside the map
+  lda.w MWA
+  ora.w MWB
+  bne @both                     ; (a window over that: once more, cell by cell)
   lda.w DCX
   sta.w DSC
   jsr @out
@@ -720,6 +873,15 @@ MaskPair:                       ; $81:7B1C as a whole, for the usual case withou
   inc.w DSC
   jsr @out
   bra @have
+@both:
+  sep #$30
+  .ACCU 8
+  .INDEX 8
+  pld
+  clc
+  rtl
+  .ACCU 16
+  .INDEX 16
 @side:                          ; column A -> A = where its 8 lines are; $70 = the marks that all covering tiles have
   sta.w DSC
 .IF BOOK == 2
@@ -916,9 +1078,22 @@ MaskCells:                      ; tiles of the cell $3A,$3B from the camera and 
   sta.w WX
   sty.w WY
   phx
+  stz.w WSRC
   jsr WinWord
   plx
-  sta.w $2DC5,x
+  ldy.w WSRC                    ; no window there but the map, and it is dark: then the light decides (without this the enemies in the dark could be seen while a menu was open,
+  beq +                         ; and the round edge of the light, which is figures, too, was torn)
+  ldy.w DARK
+  bne @unlit
+.IF BOOK == 2
+  ldy.w UON                     ; (the same for rooms that he has not seen yet)
+  bne @unlit
+.ENDIF
+  bra +
+@unlit:
+  lda.w WX
+  bra @field
++ sta.w $2DC5,x
   xba
   sta.w $2DC6,x
   rts
@@ -945,6 +1120,13 @@ MaskCells:                      ; tiles of the cell $3A,$3B from the camera and 
   pla
   sta.w DCX
   sty.w DCY
+.IF BOOK == 2
+  jsl UHidden                   ; a room that he cannot see: the dark cell
+  bcc +
+  lda.b $61
+  bra @have
++
+.ENDIF
   jsr MapCellAt
   .ACCU 16
   and.w #$00FF
@@ -953,6 +1135,7 @@ MaskCells:                      ; tiles of the cell $3A,$3B from the camera and 
   jsl DarkCell+$800000
 + clc
   adc.b $5F
+@have:
   sep #$30
   .ACCU 8
   .INDEX 8
@@ -1062,12 +1245,12 @@ MaskRow:                        ; 8 lines of 16 dots: ($10) left, ($12) right
   plx
   rtl
 
-MaskFill:                       ; 8 equal lines: A left, X right (a boss's own masks against windows; they lie outside of our 64: none)
+MaskFill:                       ; 8 equal lines: A left, X right (for the edge of the light against windows: cells outside of our 64, MaskEdge)
   sta.w TMPA
   lda.w MASKPTR+1
   cmp #$20
   bcc +
-  rtl
+  jmp MaskEdge
 + 
   phx
   rep #$30
@@ -1096,6 +1279,88 @@ MaskFill:                       ; 8 equal lines: A left, X right (a boss's own m
   bne -
   jsr MaskNext
   plx
+  rtl
+; the 20 cells that cover the round edge of the light in the dark mines where a window lies over it: every quarter covers wholly or not at all. The pictures are QuadPic's (GetCell)
+MaskEdge:
+  .ACCU 8
+  .INDEX 8
+  lda.w TMPA
+  and #1
+  sta.w TMPA
+  txa
+  and #2
+  ora.w TMPA
+  sta.w TMPA
+  lda.w MASKPTR
+  and #$40
+  bne @bottom
+  lda.w TMPA
+  sta.l LMT
+  bra @next
+@bottom:
+  lda.w TMPA
+  asl a
+  asl a
+  ora.l LMT
+  sta.l LMT
+  rep #$30
+  .ACCU 16
+  .INDEX 16
+  lda.l $7EF677                 ; the cells that the area got for it
+  and #$00FF
+  asl a
+  asl a
+  ora #$8000
+  sta.l LMB
+  lda.w MASKPTR                 ; / 128
+  asl a
+  xba
+  and #$00FF
+  bcc +
+  ora #$0100
++ clc
+  adc.w DPAGE+maskc
+  and #$01FF
+  pha
+  and #$001F
+  tax
+  sep #$20
+  .ACCU 8
+  lda.l LMT
+  cmp.l LMS,x
+  beq @same
+  sta.l LMS,x
+  plx
+  phx
+  lda.w SLOTOF,x                ; another picture: its old place is free
+  cmp #$FE
+  bcs +
+  rep #$20
+  .ACCU 16
+  and #$00FF
+  asl a
+  tay
+  lda #$FFFF
+  sta.w KEY,y
+  sep #$20
+  .ACCU 8
++ lda.l LMT
+  beq +
+  lda #1
++ eor #$FE                      ; $FE: no dot in it, no sprite; $FF: not there yet
+  sta.w SLOTOF,x
+@same:
+  plx
+@next:
+  rep #$20
+  .ACCU 16
+  lda.w MASKPTR
+  clc
+  adc.w #64
+  sta.w MASKPTR
+  sep #$30
+  .ACCU 8
+  .INDEX 8
   rtl
 MaskNext:                       ; the lines are written: this mask is new; the next lines
   rep #$20

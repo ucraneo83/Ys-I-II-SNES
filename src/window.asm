@@ -15,6 +15,7 @@
 .DEFINE WCOL    $05CE           ; WinRead: column of the map, 2 * number of words
 .DEFINE WEND    $05D0
 .DEFINE WSROW   $05D2
+.DEFINE WSTAR   $05D6
 .DEFINE SKY     $05D4           ; 1 = the sky of the last fight lies over the map
 .DEFINE WWORD   $055C
 .DEFINE WPTR    $055E
@@ -30,30 +31,42 @@
 .SECTION "window" FORCE
 .ACCU 8
 .INDEX 8
-; --- columns A .. X of row WY are the map's again: nothing is drawn over them (map.asm)
+; --- columns A .. X of row WY are the map's again: nothing is drawn over them (map.asm). To be drawn anew only if something was, or if one of its tiles has changed (WWORD not 0)
 WinMapAgain:
-  pha
-  phx
-  jsr WinDirty
-  plx
+  sta.w WX                      ; the first
+  stx.w WCNT                    ; the last column
   lda.w WY
   cmp #WROWS
-  pla
   bcs @end
-  stx.w WCNT                    ; the last column
-  sta.w WX                      ; the first
-- jsr WinIndex
+  jsr WinIndex
   .ACCU 16
   .INDEX 16
+  lda.w WX
+  and #$00FF
+  sta.w WPTR
+  lda.w WCNT
+  and #$00FF
+  sec
+  sbc.w WPTR
+  inc a
+  tay                           ; so many
+- lda.l WMAP,x
+  beq +
   lda #0
   sta.l WMAP,x
+  inc.w WWORD
++ inx
+  inx
+  dey
+  bne -
   sep #$30
   .ACCU 8
   .INDEX 8
+  lda.w WWORD
+  beq @end
+  ldx.w WCNT
   lda.w WX
-  inc.w WX
-  cmp.w WCNT
-  bcc -
+  jsr WinDirty
 @end:
   rts
 ; --- a map address of the original in $2DC0,$2DC1 -> WX, WY = cell from the camera
@@ -193,7 +206,10 @@ WinLine:                        ; A words from ($6B) to the map address in $2DC0
   rtl
 
 SkyRow:                         ; 1C:6F34: 36 cells from column X of row Y (from the camera) become sky, tiles from ($10), unless they belong to the floor (colour set 1).
-  stx.w WX                      ; Four rows in every pass: only the cells that change are drawn
+  lda.l SKYHOLD                 ; Four rows in every pass: only the cells that change are drawn
+  beq +
+  rtl
++ stx.w WX
   sty.w WY
   lda #$C5
   sta.b $6B
@@ -235,7 +251,60 @@ SkyRow:                         ; 1C:6F34: 36 cells from column X of row Y (from
   adc #$8000
   tay
 + 
-@cell:
+                                ; four cells at a time; nearly always they are what they were: sky with its star, or floor (colour set 1)
+  lda.b $5F
+  clc
+  adc #$3000
+  sta.w WSTAR
+@four:
+.REPEAT 4 INDEX I
+  lda.l WMAP+I*2,x
+  cmp #$2000
+  bcc +
+  lda.w I,y
+  and #$00FF
+  clc
+  adc.w WSTAR
+  cmp.l WMAP+I*2,x
+  beq ++
+  bra +++
++ cmp #$1000
+  bcs ++
++++
+  phx
+  phy
+  txa
+  clc
+  adc #I*2
+  tax
+  tya
+  clc
+  adc #I
+  tay
+  jsr @cell
+  ply
+  plx
+++
+.ENDR
+  txa
+  clc
+  adc #8
+  tax
+  tya
+  clc
+  adc #4
+  tay
+  cpx.w WEND
+  beq @over
+  jmp @four
+@over:
+  sep #$30
+  .ACCU 8
+  .INDEX 8
+  rtl
+  .ACCU 16
+  .INDEX 16
+@cell:                          ; one cell that changes, or that nobody has looked at yet
   lda.l WMAP,x
   beq @map
   and #$F000
@@ -250,17 +319,7 @@ SkyRow:                         ; 1C:6F34: 36 cells from column X of row Y (from
   cmp.l WMAP,x
   bne @draw
 @next:
-  inx
-  inx
-  iny
-  cpx.w WEND
-  bne @cell
-  sep #$30
-  .ACCU 8
-  .INDEX 8
-  rtl
-  .ACCU 16
-  .INDEX 16
+  rts
 @map:                           ; nothing is drawn there: the tile of the map
   phx
   phy
@@ -362,12 +421,6 @@ WinRead:
   lda.w WY
   cmp #WROWS
   bcs @slow
-  lda.w WX
-  cmp #48
-  bcs @slow
-  adc.w WCNT
-  cmp #49
-  bcs @slow
   rep #$30
   .ACCU 16
   .INDEX 16
@@ -385,19 +438,27 @@ WinRead:
   sta.w DPAGE+mptr
   lda.w ROWBK,x
   sta.w DPAGE+mptr+2
+  lda.w WCNT
+  and #$00FF
+  sta.w WEND
+  lda.w WX
+  and #$00FF
+  clc
+  adc.w WEND
+  cmp #49                       ; beyond the 48 columns that we keep
+  bcs @long
   lda.w WX
   and #$00FF
   clc
   adc.b $63
-  bmi @slow16
+  bmi @long
   sta.w WCOL
-  lda.w WCNT
-  and #$00FF
   clc
-  adc.w WCOL
+  adc.w WEND
   cmp.w DPAGE+mapw
   bcc @fast
   beq @fast
+  jmp @long
 @slow16:
   sep #$30
   .ACCU 8
@@ -455,6 +516,107 @@ WinRead:
   .ACCU 8
   .INDEX 8
   rtl
+  .ACCU 16
+  .INDEX 16
+; the same for a row that goes on beyond what we keep, or beyond the map (the first boss of Ys I looks at two rows of 45 cells in every step): what WinWord finds, cell by cell. The original's video map has 64
+; columns: 48 to 63 lie left of the camera, and what comes after 63 is taken for 64 columns further left, as there
+@long:
+  jsr WinIndex                  ; (WPTR and WWORD are free after it)
+  asl.w WEND
+  lda.w WX
+  and #$00FF
+  sta.w WCOL
+  lda #48
+  sec
+  sbc.w WCOL
+  bcs +
+  lda #0
++ asl a
+  cmp.w WEND
+  bcc +
+  lda.w WEND
++ sta.w WPTR                    ; so many bytes of the row are kept
+  ldy #0
+  bra +
+- lda.l WMAP,x
+  sta ($6B),y
+  inx
+  inx
+  iny
+  iny
++ cpy.w WPTR
+  bne -
+  lda #0
+  bra +
+- sta ($6B),y
+  iny
+  iny
++ cpy.w WEND
+  bne -
+  lda.w WCOL                    ; the column of the map that the first word shows, for each of the three parts; from the last to the first
+  clc
+  adc.b $63
+  pha
+  sec
+  sbc #128
+  tax
+  lda #64
+  sec
+  sbc.w WCOL
+  asl a
+  jsr @part
+  lda 1,s
+  sec
+  sbc #64
+  tax
+  lda.w WPTR
+  jsr @part
+  plx
+  lda #0
+  jsr @part
+  jmp @done
+@part:                          ; words from byte A up to Y, X = column for byte 0: where nothing is drawn, the tile of the map with its colour set. Y ends at A
+  sta.w WWORD
+  stx.w WCOL
+- cpy.w WWORD
+  beq @have
+  bcc @have
+  dey
+  dey
+  lda ($6B),y
+  bne -
+  phy
+  tya
+  lsr a
+  clc
+  adc.w WCOL
+  cmp.w DPAGE+mapw
+  bcs @outside
+  tay
+  phd
+  lda #DPAGE
+  tcd
+  lda [mptr],y
+  pld
+  bra +
+@outside:
+  lda.w $2C5B
++ and #$00FF
+  sta.w WTILE
+  tay
+  lda ($50),y
+  and #$00FF
+  xba
+  ora.w WTILE
+  clc
+  adc.b $5F
+  ply
+  sta ($6B),y
+  bra -
+@have:
+  rts
+  .ACCU 8
+  .INDEX 8
 @next:
   phy
   stz.w WSRC
@@ -838,7 +1000,8 @@ EndYs1:                         ; he has read the sixth book: the ending of Ys I
   rtl
 @lines:
   .db 18, 3, "The end of Ys I", 0
-  .db 10, 6, "Ys II is still to come.", 0
+  .db 10, 6, "The story goes on in", 0
+  .db 19, 8, "Ys Book II.", 0
   .db 22, 11, "PRESS START", 0, 255
 PutWord:                        ; WWORD at WX, WY
   lda.w WX

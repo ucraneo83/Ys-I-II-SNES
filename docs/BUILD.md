@@ -26,6 +26,13 @@ After a change in `src` or `port/hooks*.txt`: `tools/build.sh code` or `tools/bu
 
 The checksum at the end can differ from somebody else's: the music is packed with fast arithmetic that rounds differently from processor to processor.
 
+## The drums (optional)
+Compression takes most of the treble out of the CD's songs. With this step the SNES's sound chip plays the drums itself, and only the rest of each song comes from the compressed recording. The drums are made from your own disc; they are not in this repository.
+
+There is no single command for it yet. The programs that made them lie in `tools/drums` as they were used, one song after the other and with a person listening; they need a Python with PyTorch and [Demucs](https://github.com/adefossez/demucs), which separates the drums from the other instruments, and the sound chip's emulation out of Mesen 2. One command for all songs is being prepared.
+Without this step everything works as before, with the songs as plain recordings: `build_all.sh` does that by itself. 
+How it works: [DRUMS.md](DRUMS.md).
+
 ## Tests
 `port/run_round.sh` (Book I) and `port/round2.sh` (Book II) compare the ROMs with the original: memory after every step, pictures dot by dot, sounds, cutscenes, saved games; a scripted player walks through the games;
 deliberately broken ROMs have to be noticed. They need more than the build does:

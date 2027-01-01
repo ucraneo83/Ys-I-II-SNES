@@ -1,47 +1,110 @@
-# Ys Book II: what is different
+# Ys Book II: what is known, what is done (2026-12-27)
 
-Book II is one program on the disc, `$30`, on the same engine as Book I's `$08`: variables, call table, windows, tasks and the format of the scenes are the same, the routines lie 0 to 98 bytes further on.
-`tools/build2.sh [code]` builds it into `~/ys/ii/build`. Everything that differs is in `book.inc` (BOOK, SCNUM, SCSTART, ICONTAB), in `YS_BOOK` for the converters and in `port/hooks2.txt`.
+A ROM of its own, `Ys Book II` (maintainer; the name without "Enhanced" since 2026-12-28).
+**2026-12-27, 06:28: it runs.** `tools/build2.sh [code]` builds `~/ys/ii/build/ys-snes.sfc`, `port/e1.sh` builds and starts it (`port/boot2.sh NAME`, YS_KEYS, YS_SHOTS): Lance (scene 0), the people walk, his values are right.
+Everything that differs between the books is in `book.inc` (BOOK, SCNUM, SCSTART, ICONTAB), `YS_BOOK` for the converters and `port/hooks2.txt`; Ys I's ROM stays byte for byte the released one (0B1EC231): check it after
+every change (`port/d9.sh code both`). `port/scan2.sh [FROM TO]` visits every scene (L/R jump of the tests) and makes reference/scan2.png: **all 48 run, bosses included, no trap** (2026-12-27, 06:47). In 35, 43, 46 the jump itself does not work (talk or fight
+going on). Done: names of places (the game's own list), 24 pieces of gear, 40 other things, menus, status area. `~/ys/ii/texts.txt` (from `YS_BOOK=2 port/texts.py`) has all 877 texts.
+Magic: M.P. ($2C44, most $2C49) stand below STR and DEF, fire (A button) works. Unseen rooms: `src/unseen.asm` (each area has its own wall number: mine $7E, belfry $9E, files $48 $4A $FD, else $FE).
+Colour sets 6 and 7 of the maps go to free ones of our six (`own` in tools/conv_ys1.py, USET in ys.asm; scenes 5-7 have tile sets of their own for that).
+People in rooms that he cannot see are hidden, as in the original. Still missing: the opening's title and the cutscenes, music; done since: houses, sound effects of
+its own, four figures written to the video memory (stub), speech and tiles in area 46 (stub).
+ The original is one program on the disc, `$30`, on the same engine as Ys I's `$08`: variables, call table, windows, tasks, scene format are the same, routines lie
+0 to 98 bytes further on.
 
-* `port/map_hooks.py` finds the counterpart of a place of Book I by the instructions around it; `port/make_hooks2.py` wrote most of `port/hooks2.txt` that way. `port/pair.py` shows both programs side by side, `port/dis_pce.py` a part of any program or area.
-* Scene table in program `$30` at file offset $5783: 56 scenes. 0-35 are maps to play on, 36-41 repeat the village, 42-47 more maps, 48-55 houses and picture scenes. The reader of Book I reads maps, tiles, colours and exits unchanged.
-* M.P. is in $2C44, its maximum in $2C49.
+* `port/map_hooks.py` finds the counterpart of a place of Ys I by the instructions around it; `port/make_hooks2.py` writes `port/hooks2.txt` (112 of 116 lines by itself, 3 by hand, 1 open:
+  82:729D, life and gold counting up and down). `port/pair.py` shows both programs side by side, `port/dis_pce.py` a part of any program or area.
+* `YS_PROG=30 port/translate.py ... hooks2.txt ... AREAS` translates it. Ys I's output is byte for byte what it was. All 15 areas: 77 open places at first, nearly all of a few kinds (`port/c6.sh` lists what is left):
+  * MapPut (doors, seven areas) and Dissolve (beaten bosses, six areas): **done**, the same routines as in Ys I instruction for instruction (end of `port/hooks2.txt`). 62 places are left, 50 of them:
+  * **unseen rooms** (entry $7F15 of ten areas, code like A50:72FF-752D): one native routine, to be written. What the original does:
+    * map mode ($4E) bit 2: the routine is on. Called with A = $FF when a scene is shown (81:692D; all rows at once) and with the direction after every whole cell the camera has moved (81:7EE6; a task then
+      shows the 16 rows one per picture, from the top or from the bottom).
+    * It copies the map window (38 x 16 cells) to $3800 and fills from Adol's cell ($3A, $3B) over its four neighbours; cells $FE and $FF are walls, the edge of the window too. Every cell that was not reached
+      is shown as the map word in $61/$62 (dark).
+    * mode bit 6: a row or column that scrolls in is all dark at first ($7F09, 81:694B and 81:6973).
+    * Plan: the same way as the dark mines of Ys I (`DarkCell`, `Scroll` and the queue in `src/ys.asm`): a mask of the window, filled anew after every cell of the camera, and only the cells that change go
+      into the queue. Calls look like `JSR $4B6F / BRA +2 / .DW $7F15`: the address lies behind the call.
+  * large portrait: 48:6B18, 48:6B30
+  * single ones: 82:6917 (BIOS E099), 82:671F (variable 6720: saved games, as 6220), 80:4116, 83:A112 (E063), 82:730E, 36:67A2, 3A:74CA (jump table), 3C:7F34 7F3A 7F83, 3E:6653 3C:6658 46:6954 4C:67F3
+    (writes to the video chip), 46:6752 46:6C06, 4E:6C1F, 4C:6F16
+* Scene table in program `$30` at file offset $5783: 56 scenes. 0-35 play maps, 36-41 repeat the village, 42-47 more maps, 48-55 houses and picture scenes (10-byte records).
+* **Maps, tiles, colours, exits: the reader of Ys I reads them unchanged** (`tools/ys2_maps.py DISC OUT.png`: 48 of 48 scenes with a map, 41 maps 573 KB unpacked, 20 tile sets, at most 8 colour sets per
+  scene; scene 30 has 400 tiles, Ys I never more than 256; scene 9 a list of triggers without an end mark). 48-55 are houses, without a map.
+* **Written for the cartridge:** `YS_BOOK=2 tools/conv_ys1.py` (Ys I's output is byte for byte what it was); `tools/check_maps.py`: 629,760 cells, every one as on the disc. Left out: 144 tiles of file $46 that no
+  map cell uses (scene 30; a figure drawn into the background?).
+* Not looked at yet: pictures (`port/conv_logic.py`), magic and M.P (status area), equipment pictures, shops, music (songs of the areas), saved games.
 
-## Unseen rooms
-Entry $7F15 of ten areas. Map mode ($4E) bit 2: the routine is on; bit 6: a row or column that scrolls in is dark at first. The original copies the map window (38 x 16 cells) and fills from Adol's cell over its four neighbours; walls and the
-edge of the window stop it (each area has its own wall number: mine $7E, belfry $9E, files $48 $4A $FD, else $FE). Cells that were not reached show the map word in $61/$62. `src/unseen.asm` does it as a mask that is filled anew after every cell of
-the camera; only cells that change are drawn. People in rooms he cannot see are hidden.
+# Cutscenes
+They are programs of their own (`$04` opening, `$28` start of Ys I, `$20` `$24` its ending; Ys II's to be found among `$2C` `$52` `$55`) that draw with tiles and sprites from a script; without buttons they
+always run the same. Plan: `port/ys_film.c` records the video chip's state picture by picture (`port/run_film.sh`), `port/film_look.py` reads it; from that a SNES player with real backgrounds,
+sprites, colours and scrolling. Their sound is on CD tracks (opening: track 21 from second 24 on).
 
-## Water canal and belfry
-* The canal (area $48, scene 27) changes tiles of the map while it runs: 8 pictures of the water being let out, the waterfall in two (`WaterTiles`, `WaterShow` in `src/unseen.asm`).
-* Belfry (area $46, scene 30): behind the landscape, layers of clouds move at three speeds, 40 cells round. Cells of the map with the colour sets 3-6 are replaced by a picture of 40 x 24 map words, one of three by the story. `SkyDrift` draws a row only if it has changed.
+# Sound of the disc in Ys II (2026-12-27)
+Loops (seconds, found by `reference/dev/work/trk_loop.py`, sound compared over the whole rest of the piece): 8 83.406, 9 91.409, 10 60.547, 11 63.054, 12 66.942, 13 56.354, 14 88.315, 15 81.099, 16 100.763, 17 34.524,
+20 222.057. Speech: tracks 32-43 (all asked for by the areas), cutscenes 24-27. Together about 1060 s of music, 550 s of cutscenes, 510 s of speech.
+**It does not fit the way Ys I's does:** room for about 5.2 MB when maps, tiles and pictures are packed too and the opening is left out = 2456 bytes a second on average (Ys I: 5143 for music, 3600 for speech).
+Tried: `tools/vq.c`, blocks of 5 bytes instead of 9 (range and filter, then four numbers of groups of four steps from a book of 256 learned per piece; the main processor would unpack it, the sound chip gets plain BRR): 12-14 dB
+at 8000 values a second, against 23-24 dB but only 4445 values for plain BRR of the same size. Listening test sent (`port/f1.sh PIECE:FROM`). Other way out: MSU-1 for Book II.
 
-## Sound effects
-48 sounds, 27 of them Book I's step for step. Together they are more than the sound chip holds, so every area has its own set: `tools/snd_sets.py` makes 14 (8 to 44 KB) and `sndarea.inc`. `SoundArea` asks for another set; `NewData` in
-`src/sound.spc` takes the data while the streamed voice plays on. The belfry's bell is a sample from the disc.
-
-## Music and speech of the CD
-Twice as much as in Book I, so nearly all of it lies in 5 bytes a block instead of 9 (`tools/vqstream.c`; in Book I only speech and cutscenes): range and filter, then the numbers of four groups of four steps from a book of 256. A piece has four books, and
-the two free bits of a block's first byte say which one it uses. `src/sound.spc` takes the books with the first 14 chunks of a piece and unpacks 30 blocks per chunk. The noise is pushed upwards, where the chip's own filter swallows most of it.
-Track 17, the bosses' music, is the exception: short and full of cymbals, it lies there in whole blocks (bit 7 of its divider says so; the store then holds 104 chunks of 17 blocks instead of 59 of 30). The eighth voice plays the stream as well, half as loud, for headroom.
-
-How many values a second a piece gets was calculated: each one what it had to have, then the room that was left went where most of the CD can be heard again for it. Music has 7,529 to 8,533, track 17 has 10,667, cutscenes and speech 4,741 to 5,333.
-
-## Cutscenes
-`port/film2.sh`: `two0` the opening (naming Book II), `two1` Lilia (program $24, before the game), `two2` the ending ($2C), `two3` the names of its makers ($55). The last two are recorded with `YS_LOADS`: the recorder asks the disc for another program.
-`test/every_picture.py` draws every picture from the data alone, with the SNES's own limit for sprites, and compares it with the recording.
-
-What the console does, and the converter had to learn:
-* background and sprites both off at the start of a picture: the whole picture is black while the program loads;
-* outside the picture the border colour (256) shows;
-* more than 16 sprites on a line: the rest is cut, line by line. The SNES leaves out the first ones instead of the last, so sprites with empty lines go to the front of the list.
-
-## People's steps
-`CalmStep` in `src/options.asm`: people are the figures of class 4 whose task has no hit points ($28E6) and a speed ($28B6) of 1 to $20. Pictures from $70 on are gestures and stay as they are.
-
-## The scripted player
-`bash port/play2.sh NAME ROUTE [new|ii_EARLIER]` plays `port/routes/ii_p1.txt` to `ii_p46.txt`, one after the other. Help, said in its log: life is kept full (`YS_AID=1`), experience is raised once per stretch (`port/exp.lua`). Nothing of the story is set by hand.
-The game saves by itself only when the scene or a staircase changes, so a stretch has to end with one. `port/ways2.py` finds the way from cell to cell over stairs and scenes; `port/pokes.sh` lets the original play a recorded session with story flags changed.
+# Sound effects of Ys II (2026-12-27): done
+`port/snd2.sh` records all 48 (WSL `~/ys/snd2`, the lists per area in `areas/list`): 27 are Ys I's step for step, 21 are new. Together they are more than the sound chip holds, so every area has its set: `tools/snd_sets.py`
+makes 14 of them (8 to 44 KB, 236 KB together, banks 96-107) and `sndarea.inc`. `SoundArea` (from `LoadArea`) asks for another set, `SoundNew` sends command $8C in a vertical blank, `NewData` in `src/sound.spc`
+silences voices 0-5 and takes the data while the streamed voice plays on; its store is 104 chunks at $C000 here (2 s; Ys I: 157 at $A000), its loop address (sample 47) is part of every set.
+Piece 0F never repeats as a whole: its voices have loops of 520, 1024 and 112 steps (`own_loop` in `port/snd_conv.py`). Test: `test/run_sound2.sh [SET ...]`: all sounds of all sets as in the original, 0 wrong;
+a set comes in 23 to 124 pictures. Not tested yet: a change of the set while the CD's music plays.
+# Compared with the original (2026-12-27)
+18 of the recorded sessions go into Ys II (`port/ii_sessions.sh`, WSL `~/ys/ii/sessions.txt`): scenes 0-4, 7, 9-12, 14, 16, 18-23, 27, 28, 47, the houses 48-53, and 56 (the way in). `port/windows2.txt` has 29 stretches.
+* `port/win2.sh NAME ...`: the logic, memory against memory, step by step; `port/left2.py` leaves out the scratch cells that differ in Ys I too. The 26 stretches agree; not really compared: ii_h53 (the test ends early), ii_s12 (3 steps long), ii_s56 (not run). In rooms that he cannot see the original has tasks for its light that we do not have.
+  Without pictures the test does not know what the story has changed on the map (scene 1: a hole in the wall); with pictures (`YS_DRAW`) the scene is loaded with the story's flags.
+* `port/pic2.sh NAME ...`: our picture against the original's, dot by dot. Of 26 stretches 10 have every picture equal (houses 48-52, scenes 0, 2, 3, 21, the boss of scene 47: 152 of 152), the others 72 to 99 %, scene 19 only 8 % (the list of saved games is open there).
+  What is left: the original leaves figures out when more than 16 pieces stand in a line; letters or windows one picture earlier or later; the light of a dark room a picture earlier; in the list of saved games the original has the digits and
+  "Ys1" from the console's own font, which is not on the disc.
+* Found and mended by it: the patterns "all covered" and "all open" of the masks lie elsewhere than in Ys I (figures had holes); figures in dark rooms; four colour sets for icons instead of two; tiles that get other dots (areas $3C $3E $46 $4C: `TileAddr`, `TilePut`).
+* Not recorded in any session, so not compared: scenes 5, 6, 8, 13, 15, 17, 24-26, 29-35, 42-46.
+# Scene 30: the sky (2026-12-27: done, `SkyNew`, `SkyTiles`, `SkyDrift`, `SkyCell` in src/unseen.asm, `tools/sky2.py`; no recorded session shows the scene, so it is compared with the code only)
+Area $46, 66B3-6772: behind the landscape layers of clouds move at three speeds ($72CF-$72D1, one cell every 3, 4, 8 passes, 40 cells round; table 68A8 says which layer a row belongs to, 67EE which part of the picture is shown). Cells of the
+map with the colour sets 3-6 are replaced by a picture of 40 x 24 map words (three of them, 681C, by the story). Every tile once (at most 223 of them): 96 behind the landscape's 160 (it uses no others), 128 in the last quarter of the sprites' video memory; 96 places are left for figures (until 2026-12-31: 64, see the last section).
+# Its cutscenes (2026-12-27): converted
+`port/film2.sh`: two0 the opening ("Book II"), two1 Lilia (program $24, before the game), two2 the ending ($2C, started at 4C:6F3A), two3 the makers' names ($55), "The End" stays until START or B. The last two were recorded with `YS_LOADS`
+(the recorder asks the disc for another program). `port/film_true.sh` compares `film_look.py`, on which every check rests, with the emulator's own video output: it had ignored how wide the picture is (registers HSR, HDR) and the limit of 16 sprites per line.
+# Space for the CD's sound (measured again)
+168 banks for the stream, films and areas; music 1080 s (with the lead-ins), speech 32-43: 530 s, cutscenes 24-27: 555 s, opening 118 s. As plain BRR that is 3450-4000 values a second. Repeating bars do not help: hardly a second of a piece
+fits an earlier one better than 0.9 (`port/selfsim.py`). With an MSU-1 the same ROM plays the recordings as they are.
+# The CD's sound inside Ys II (2026-12-27): done
+`YS_BOOK=2 tools/build_stream.py ~/ys/msu ~/ys/stream2`: 11 pieces of music with their loops at 7529 values a second, opening, cutscenes and speech (21, 24-27, 32-43) at 5333: 4.27 MB, 2 banks left. `tools/vqstream.c`: 5 bytes a block
+instead of 9 (numbers of groups of steps from a book per piece), chosen with the sound chip's own arithmetic, the noise pushed under the music. `src/sound.spc` takes the book with a piece's first 4 chunks ($B800) and unpacks 30 blocks a chunk into
+its store ($C000, 59 chunks). Tests in Snes9x: `test/snes9x_run.py` + `test/wave_check.py` (YS_STREAM, YS_CUT=2300): 18 of 19 pieces tried like the CD in every half second, 17 rougher; `test/long2.py`: 200 s over the loop, and with
+the sets of sounds changing, no gap and no chunk sent twice. With an MSU-1 the same ROM plays the CD's own recordings.
+# Played by the scripted player (2026-12-27, stretches `port/routes/ii_p1.txt` to `ii_p44.txt`; state 2026-12-28, 01:30): from the beginning to the freed Goddesses, scene 32; left: scene 34, the last boss (33), the ending
+`bash port/play2.sh NAME ROUTE [new|ii_EARLIER]`. Aids, said in the log: his life is kept full (YS_AID=1); experience is raised once per stretch (`port/exp.lua`), so that he need not fight for hours; nothing of the story is set by hand.
+* **The game saves by itself only when the scene or a staircase changes**: a stretch has to end with one, else the next one begins before its last event.
+* **Faults of the port it found, all three where no recorded session goes:** (1) CONTINUE in scenes with a list of routines for saved games (`$81:714C`; Ys I had wrong colours in the mine, too); (2) the water canal (area $48, scene 27) stopped: the area
+  changes tiles of the map while it runs (table $670A: 8 pictures of the water let out, the waterfall in two, one more); they are ROM block 253 now (`conv_logic.py`, `mkrom.py`), 832 bytes in a picture change (`WaterTiles`, `WaterShow` in src/unseen.asm);
+  (3) the open sky of the belfry took 380 to 570 lines of the screen per step (a picture has 262): 18 to 28 steps a second instead of 60, and a speech of 58 s took three minutes. `SkyDrift` now draws a row only if it has changed: 57 to 60 standing, 50 to 53 walking (`port/speed.lua`).
+* Tools for finding the way: `port/ways2.py` (from cell to cell over stairs and scenes, as steps for the player; YS_SHUT = locked exits, YS_WALL = guarded cells, YS_SHOES, YS_DRY), `reach2.py` (everything that can be reached), `parts2.py`, `map2.py` (a scene's
+  walkable parts as a picture), `scene_pic.py`; `pokes.sh` (the original plays a recorded session with story flags changed: what does it do then?); `watch.lua` (when does the program come by a label), `speed.lua` (steps a second, where the time goes), `trig.lua`.
+* Rules of the original the player had to learn: slopes of ice (tiles $8D, $9D) only with the shoes (25) in the hand; the canal's stairs only when the water is out (2AD0+04); goons talk only to a goon (spell 16); a chest that only the light shows (spell 13); two kinds of bridges that are figures, not map.
+* The core (scene 32): place 12 (21,88) and 13 (46,101) open the first passage; the helper at (100,120); the ring (1E) from the man at (106,52), in the hand at (83,85) it opens the barricade (2ACF+40); at (141,8), looking up, Goban comes with the
+  Silver Harmonica (36); played there it frees the Goddesses (2ACF+10). Dalles (scene 31): only the Cleria Sword hurts him.
+# After the user's play notes (2026-12-28)
+* Track 17 is the exception: it is short and sounded rough that way (noise 11 dB below the music), so it lies there in whole blocks of 9 bytes as in Ys I (23 dB). Bit 7 of its divider says so; the store then holds 104 chunks of 17 blocks instead of 59 of 30
+(`WHOLE` in `src/sound.spc` and `tools/build_stream.py`). Cutscenes and speech make room for it: 4741 values a second instead of 5120. 17 has 10667 values a second for its cymbals. Waves alike with the CD: 0.98 (before 0.76).
+* Steps (`CalmStep` in src/options.asm): people are the figures of class 4 whose task has no hit points ($28E6) and a speed ($28B6) of 1 to $20; the last boss's parts have speed 0, $65 or $7F. Pictures from $70 on are left alone (six in a row). `test/npc2.lua` lists all stepping figures of a scene.
+* Louder music (`louder` in tools/build_stream.py): +6 dB, short peaks held down 3 ms ahead of time, loops fitted the second time round. Ys II's packed sound shoots over its peaks by about a quarter; near full scale that clicked (worst half second 0.95 -> 0.66 like the CD). So it lies lower
+  on the cartridge and the eighth voice plays it as well (`TWOV` in src/sound.spc), started in the same moment; the bell of the belfry takes that voice away until the next piece begins (3.5 dB quieter until then).
+# The best sound that fits (2026-12-28, 17:00)
+* Room: map rows that are alike lie in the ROM once (6 banks of 32 KB), the shortest packing for cutscenes and areas (`tools/lz.c`, one bank), loops begin earlier (70 KB).
+* Four books per piece instead of one, chosen by two free bits of every block (1.1 dB); sound that a piece can use most got the room (dividers in `tools/build_stream.py`): music 7529-8533 values a second, 17 10667, cutscenes and speech 4741-5333.
+* Waves alike with the CD: 0.96 to 0.996 in all 28 pieces. In Ys I the music stays at 11636, speech and cutscenes got 6400-7529.
+# The full test round (2026-12-28, 04:28 to 07:54, ROM A79AD4D4): passed
+* **Playthrough:** 46 of 46 stretches (`ii_p1` to `ii_p46`): 1 to 22 in one chain from NEW GAME, 23 to 46 in a second one from the game that was saved after 22 in an earlier run. After Darm everybody speaks, Feena's portrait with the CD's voice, then the ending starts by itself; after the makers' names the title.
+* **Against the original:** logic of 27 recorded stretches (what differs is scratch memory and the search for hidden rooms, which is ours; ii_h53 and ii_s56 cannot be compared); pictures as in the round before (10 of the 26 stretches equal in every dot); cutscenes: Lilia 71 of 71 pictures, ending 85 of 85, makers 13 of 13, opening 58 of 61
+  (three pictures of lightning, 50 to 77 dots); title 49 pictures, 0.63 of 31 steps off on the average.
+* **Saved games:** 28 scenes the same after CONTINUE (three first said to differ: the menu's own tasks; sprite classes 6 and 7, empty in the original, too, but left over from the scene in which the test began).
+* **Sound:** 15 sets, 0 sounds wrong; 11 pieces of the CD: 10 right, 17 rough as before; 150 s over the loop and 80 s with changing sets without a gap; the bell 0.997.
+* **Speed** (share of the time at 57 or more steps a second): stretch 2 91 %, 5 69 %, 12 62 % (7 % under 30), 16 40 %, 19 58 %, 26 72 %, 32 38 %, 35 12 % (belfry; the rest mostly 45 to 56).
+* **Faulty ROMs:** canal (the build refuses), events of an area, calm steps: noticed. A safeguard in `AreaEvent` is not needed by any scene any more, so its absence shows nowhere.
+* Faults in the tests that it showed: a route that had never gone through in one piece (`ii_p2`), presses of a single picture (`read` holds the button for three now), sound tests that waited in the title until the opening came again.
 # Chests, shops and gifts of both games (2026-12-29)
 * **Chests:** Ys I 29 of 29, Ys II 25 of 25 (one, scene 20 at 42,7, is empty in the original: "Someone has opened the box."). Proof: the item's flag before and after (item N = bit $80 >> (N & 7) of $2ABF + (N >> 3)). The last ones of Ys II: `port/routes/ii_c*.txt`; three of them stand behind doors that Lilia's key (22) opens. Ys I's four places without an item (13, 17, 21, 39) are open from the start.
 * **What an older list took for chests** are doors to bosses (scenes 15, 26, 44), the way to Dalles (28) and Dalles himself (20).
@@ -69,7 +132,8 @@ The game saves by itself only when the scene or a staircase changes, so a stretc
 * Found by looking at the pictures of the playthrough, not by a test that compares numbers: no recorded session of the original shows this scene.
 
 # Played through on the build with L and R (2026-12-30, AFDC497C and B09D4458)
-* **Ys Book I:** 39 of 39 stretches (`port/play1.sh`, routes a2 to p4) in one chain from NEW GAME to the ending, each from the saved game of the one before. **Ys Book II:** 46 of 46 (`ii_p1` to `ii_p46`), into the ending film. No fault in either game. Every picture taken on the way was looked at.
+* **Ys Book I:** 39 of 39 stretches (`port/play1.sh`, routes a2 to p4) in one chain from NEW GAME to the ending, each from the saved game of the one before. **Ys Book II:** 46 of 46 (`ii_p1` to `ii_p46`), into the ending film. No crash and nothing that stops the game. The 463 pictures taken on the way were looked at.
+* **Corrected by the final audit (2026-12-30):** this section said "no fault", but in 13 of the 46 stretches of Book II the log itself says that figures found no colour set. See the section on colour sets below.
 * Aids: life kept full, experience raised once per stretch, gold for the first shops of Ys I, more life for the last fight of Ys I (eight fireballs of 20 can hit in one picture, and this player does not step aside). Films are skipped in these runs; they have tests of their own.
 * What stopped on the way was the player, not the game: the item button has to be held for three of the game's steps (the mirror in the ice); Tarf does not hear him from the right, in older builds either; route k1 tried a door that does not lead on.
 * **Speed of Book II** (share of the time at 57 or more steps a second; full speed is 60): stretch 2 94 %, 5 77 %, 12 70 % (5 % under 30), 16 45 % (the rest 45 to 56), 19 70 %, 26 79 %, 32 52 % (44 % at 45 to 56), 35 17 % (belfry: 70 % of the time 45 to 56, 12 % 30 to 44).
@@ -78,4 +142,23 @@ The game saves by itself only when the scene or a staircase changes, so a stretc
 * **Two parts of that change, each with a faulty ROM:** `hidden` (hidden people take sets again: 92 of 141 pictures) and `crowd` (the black covers take a set of their own: 113 of 141). Scene 18 alone does not need the second part: the first version of `crowd` was as good as the healthy one (129), so both `tight` (healthy, has to be right) and `crowd` lose one more set while the icons are there.
 * **The round on these builds, Ys I:** 37 recorded stretches byte for byte as in the round before, cutscenes 311 of 311 pictures, 23 of 23 faulty ROMs noticed. In `last1` and `last` (the last fight) most pictures differ by about 50 dots: the twinkling sky is redrawn four rows a pass, and that strip appears 1/60 to 1/30 s later than on the console; floor, figures and fireballs are equal in every dot.
 * **Ys II:** 28 comparable stretches of the logic as before; cutscenes 230 of 230 pictures, names 239 of 239 lines; 15 sets of sounds, 11 pieces of the CD, the bell; 48 scenes; all faulty ROMs noticed. **Both:** saved games, the optional soundtrack.
-* **Which build was played:** Book II's 46 stretches were played on B09D4458. What is released differs from it in this one thing only, which works while a menu with icons is open.
+* **Item boxes (2026-12-30, found by the final audit):** the log of the playthrough on B09D4458 counted figures without a colour set in 13 stretches. Played again on 826AA656 with a line for every miss (a control on B09D4458 gave the same 1390 in stretch 16): 12 of the 13 had none any more, since all of those were beside an item box or a menu; stretch 44 still had 1110 in scene 32, plainly to be seen: while "Adol gets the Cleria Shield" stood there, the statues were white and pink and the door yellow and red. A box with a single item kept all four sets for icons. Now `IconSets` says in every picture which of the four the icons on screen need; the others are free for figures (`GetSet`) and are taken back when an icon needs them. Stretch 44: none. Test: `test/run_items.sh`; faulty ROM `spare` (274 misses).
+* **The logic has a verdict now (2026-12-30):** `test/logic2_check.py` (in `port/round2.sh logic`): the player's own values, story flags, bag and place have to be the original's, everything else that differs has to stand in `port/logic2_known.txt`: 27 of 27 stretches right, two cannot be compared (`ii_s56`, `ii_h53`). In the six stretches in dark rooms only the player's own values count: the original runs tasks for its light there that ours does not have, so its tables are shifted. Faulty ROMs with wrong rules: `points` (one point of experience too many), `hurt` (a hit takes one point of life less).
+* **Not compared with the original:** scenes 5, 6, 8, 13, 15, 17, 24-26, 29-35, 42-46 (among them five of the six boss rooms and the end): no recorded session goes there. They were played through by script and looked at.
+* **What is left:** an inventory whose things need all four sets, open beside figures of more than three different sets. The counter (`SETMISS`) says so in every playthrough.
+* **One chain on 9F2E7796 (2026-12-30, 21:48, to 00:33):** 46 of 46 stretches from NEW GAME into the ending, nothing flagged; all 281 pictures looked at: Feena's face at the end was cut off (docs/PORT.md, `PORTR`). (After it came only the music rule for a change of area, docs/PORT.md.)
+* **One chain (2026-12-30, 17:28 to 19:39, build 513E92C5):** `port/chain.sh 1 46 new`: 46 of 46 stretches from NEW GAME to the ending, every one from the saved game of the one before; no figure without a colour set, no trap; all 281 pictures looked at. (The number of misses in stretch 46 is not one: the films use that memory.)
+* **Three faulty ROMs went through (2026-12-30, 21:48), and why:** `hurt` (a hit takes one point of life less): the comparison saw it, but `test/logic2_check.py` forgave up to six steps in the player's own values; now none, except the seven values of the save list in ii_s19, and all 27 stretches are right without it. `crowd` and `hidden` (one colour set less beside the menu) did no harm any more, because `IconSets` leaves one over since the afternoon; they take that one as well now. `points`, `hurt` checked again: noticed.
+
+# The playthrough with drums, and two faults it brought to light (2026-12-31)
+* **Rooms behind stairs:** the priests' rooms (scenes 4 to 8) and the side rooms of the ice caves have music of the sound chip (8 and 12) and are entered within a scene. The maintainer's rule (another zone: the old piece is silent at once, on the way back from the beginning) only knew
+  changes of scene: there the disc's piece faded for seconds under the new one and went on somewhere in its middle later. `Song` (src/native.asm) now treats these two pieces as another scene. `test/music_check.py` looks at such rooms as well: on the build before it fails at 33 places in 7 stretches.
+* **The ghost in the belfry** needs 72 places for pictures of figures (its two pictures, the bell in its frame, Adol); the sky left 64. So it vanished for a moment about once a second, pieces were missing, of the bell's frame one corner was to be seen, and the constant loading made 32 steps a second of 60. The pictures of all
+  playthroughs were taken at moments when only little was wrong; the missing bell was there to be seen and was not noticed. Now 96 places, nothing missing, 59 steps a second. `port/lacks.lua` writes down in every playthrough where pieces do not come into a picture.
+* The scene's pace is right again with it: the ghost's movements are counted in steps of the game, the voice runs by itself. At 32 steps the voice had ended 52 s before he went; now he goes when it ends (2 s later).
+* **A film destroyed the drums' counters.** They lay in bank `$7F` at `$6F44`; a film unpacks its pictures round and round through the first 32 KB of that bank. The main processor then sent 100 and more blocks of nonsense to the sound chip: in Ys I the opening had no sound, never ended and could not be left
+  with START (builds 36E060AB to 667BAA1B, only seen by the maintainer as a test ROM), in Ys II the ending crashed 14 s after it had begun. The counters now lie at `$7E1F00`, below our direct page, where nothing writes in films or in play.
+  Why no test saw it: the playthroughs leave the films out (`port/nofilm.lua`), except the ending of Ys II, where stretch 46 of the chain stopped with it; and the comparison of films (`run_film_test.sh`) had last run before the drums. Its message looked like a false alarm of the player, because the films do use the
+  memory of the trap's mark; a log of who wrote there showed the program running through the stack. New: `test/run_films.sh BOOK BUILD OLD`: every film to its end, piece, position and level at every tenth picture as on a build whose films are right. On 667BAA1B it fails (silent at 710 of 844 places), on the repaired one all are right.
+* **The last boss had 38 steps a second** in every build so far. He writes his whole room (16 rows of 36 tiles) into the map again in four of every eight steps, exactly as it is already; `MapPut` drew every cell anew each time. Now only when a tile has changed or something lay over it: 60, not one picture missed in 300.
+  `test/run_boss_speed.sh` measured only the first boss of Ys II; now all seven.

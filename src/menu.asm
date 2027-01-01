@@ -101,6 +101,8 @@ IconPictures:                   ; from PutPictures, 16-bit registers: the pictur
   sta.w SPALP+2
   inc a
   sta.w SPALP+3
+  lda #1                        ; the figures may use the others until icons come that need them (IconSets)
+  sta.l $7F7C92
 .ENDIF
   ldx #ICCELL                   ; the ones of another menu are not valid any more
 - lda.w SLOTOF,x

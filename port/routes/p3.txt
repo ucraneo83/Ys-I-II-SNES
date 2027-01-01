@@ -12,8 +12,7 @@ wait 300
 leave
 chest 10 133
 go 10 126
-chest 10 11         # the last door: the amulet opens it
-wait 100
+go 10 12            # the last door: with the amulet he walks through (a "chest" step here pushed up in a rhythm: he was through before or was called back, by chance)
 save last_door
 exit 53
 save top

@@ -34,17 +34,17 @@ def brr(t):
     out = b''; h = None; err = 0
     for i in range(0, len(t), 16): e, b, h = block(t[i:i + 16], h, i + 16 >= len(t)); out += b; err += e
     return out, math.sqrt(err / len(t))
-samples = []; index = {}
+samples = []; index = {}; OWN = 48 if 'YS_OWN' in os.environ else 0          # YS_OWN=address: one piece of music by itself (Ys II): its header, its waves (numbers 48 on) and its tracks lie there, OUT begins with its part of the directory (60 bytes)
 def sample(w, u):
     if (w, u) not in index:
         v = [int(w[i:i + 2], 16) for i in range(0, 64, 2)]; mid = sum(v) / 32; v = [(x - 15.5) * 1000 for x in v]; dc = sum(v) / 32; v = [round(x - dc * (1 if max(abs(y - dc) for y in v) < 16300 else 0)) for x in v]
         t = [x for x in v for _ in range(int(u))] if u >= 1 else [(v[i] + v[i + 1]) // 2 for i in range(0, 32, 2)]
-        index[w, u] = len(samples); samples.append(brr(t)); 
+        index[w, u] = len(samples) + OWN; samples.append(brr(t)); 
     return index[w, u]
 RATES = [0, 16, 21, 25, 31, 42, 50, 63, 83, 100, 125, 167, 200, 250, 333, 400, 500, 667, 800, 1000, 1333, 1600, 2000, 2667, 3200, 4000, 5333, 6400, 8000, 10667, 16000, 32000]
 def noise(n): f = CLK / 64 / ((31 - n) or .5); return min(range(1, 32), key=lambda i: abs(math.log(RATES[i] / f)))
 P = {n: parse(L) for n, L in S.items()}
-peak = {n: max(sum(gain[s[2]] * side(max(s[3] >> 4, s[3] & 15)) for c, s in enumerate(st) if s and s[0] and held >> c & 1) for held, st in rows) for n, (rows, _) in P.items()}; print('loudest moments:', ' '.join(f'{n:02X}:{v:.1f}' for n, v in sorted(peak.items(), key=lambda t: -t[1])[:16])); loud = max(3.5, max(v for n, v in peak.items() if n < MUSIC))          # a few effects with four to six channels at once may touch the limit for a moment
+peak = {n: max(sum(gain[s[2]] * side(max(s[3] >> 4, s[3] & 15)) for c, s in enumerate(st) if s and s[0] and held >> c & 1) for held, st in rows) for n, (rows, _) in P.items()}; print('loudest moments:', ' '.join(f'{n:02X}:{v:.1f}' for n, v in sorted(peak.items(), key=lambda t: -t[1])[:16])); loud = max(3.5, max((v for n, v in peak.items() if n < MUSIC), default=0))          # a few effects with four to six channels at once may touch the limit for a moment
 M = 25          # with the disc at 224 of 255 (MSUFULL): one voice at full level is 22 % of the disc's full level, as on the console; print(f'volume {M:.0f} of 127')
 def own_loop(rows, c):                               # a piece whose voices repeat after different times never repeats as a whole: (begin, length) of this voice's own loop, or None
     q = [r[1][c] if r[0] >> c & 1 else None for r in rows]; ids = {}; q = [ids.setdefault(v, len(ids)) for v in q]; N = len(q); tail = q[-600:]
@@ -95,14 +95,30 @@ for n, (rows, loop) in sorted(P.items()):
         tracks[n, c] = (T, mark if loop is not None else None)
 raw = sum(len(b) for T, _ in tracks.values() for b in T)
 # --- into the memory of the chip: what was there before is played again (C5)
-mem = bytearray(); at = lambda: ORG + len(mem); mem += bytes(0x200 + 0xC0); dirp = 0; put16 = lambda o, v: mem.__setitem__(slice(o, o + 2), bytes([v & 255, v >> 8]))
-for i, (b, _) in enumerate(samples): put16(i * 4, at()); put16(i * 4 + 2, at()); mem += b
+mem = bytearray(); at = lambda: ORG + len(mem); put16 = lambda o, v: mem.__setitem__(slice(o, o + 2), bytes([v & 255, v >> 8])); own_dir = bytearray()
+if OWN: ORG = int(os.environ['YS_OWN'], 16)
+else: mem += bytes(0x200 + 0xC0)
+def waves():
+    for i, (b, _) in enumerate(samples):
+        if OWN: own_dir.extend(bytes([at() & 255, at() >> 8]) * 2)
+        else: put16(i * 4, at()); put16(i * 4 + 2, at())
+        mem.extend(b)
+if not OWN: waves()
 heads = {}
-for n in sorted(P): heads[n] = at(); put16(0x200 + n * 2, at()); mem += bytes(3 * sum(1 for k in tracks if k[0] == n) + 1)
+for n in sorted(P): heads[n] = at(); OWN or put16(0x200 + n * 2, at()); mem += bytes(3 * sum(1 for k in tracks if k[0] == n) + 1)
+if OWN: assert len(P) == 1 and len(samples) <= 15; waves()
 base = len(mem); seen = {}; lit = []                 # seen: 4 bytes -> places in mem; lit: per byte of mem: 1 = a literal token starts here, 2 = inside one, 0 = not usable
 lit = [0] * base; fill = {n: heads[n] - ORG for n in heads}; saved = 0
-order = sorted(tracks, key=lambda k: -sum(map(len, tracks[k][0])))
+order = sorted(tracks, key=lambda k: -sum(map(len, tracks[k][0]))); SLOT = os.environ.get('YS_SLOT'); parts = {}; rest = None          # YS_SLOT=FILE: the effects lie there always, the pieces of music one at a time in the same place behind them (docs/DRUMS.md)
+if SLOT: order.sort(key=lambda k: (k[0] < MUSIC, k[0] if k[0] < MUSIC else 0))
 for key in order:
+    if SLOT and key[0] < MUSIC and key[0] not in parts:
+        if rest is None:
+            own = len(mem)                               # YS_SLOTAT: the slot's place, the same for all areas of Ys II
+            if 'YS_SLOTAT' in os.environ: k = int(os.environ['YS_SLOTAT'], 16) - ORG - own; assert k >= 0, f'the effects end at ${ORG + own:04X}'; mem += bytes(k); lit += [0] * k
+            rest = len(mem)
+        elif parts: parts[last] = bytes(mem[rest:])
+        del mem[rest:], lit[rest:]; seen = {k: [q for q in v if q + 4 <= rest] for k, v in seen.items()}; parts[key[0]] = b''; last = key[0]
     T, mark = tracks[key]; n, c = key; o = fill[n]; mem[o] = c + (6 if n >= MUSIC else 0); put16(o + 1, at()); fill[n] = o + 3; i = 0; home = None
     while i < len(T):
         if i == mark: home = at()
@@ -120,5 +136,9 @@ for key in order:
             if lit[r] == 1 and (not seen.setdefault(bytes(mem[r:r + 4]), []) or seen[bytes(mem[r:r + 4])][-1] < r): seen[bytes(mem[r:r + 4])].append(r)
     if mark is not None: mem += bytes([0xC7, home & 255, home >> 8]); lit += [0] * 3
 for n in fill: mem[fill[n]] = 255
+if SLOT:
+    parts[last] = bytes(mem[rest:]); del mem[rest:]; big = max(map(len, parts.values())); print(f'slot at ${ORG + rest:04X}, {big} bytes: ' + ', '.join(f'{n:02X} {len(b)}' for n, b in parts.items()))
+    with open(SLOT, 'wb') as f: f.write(bytes([ORG + rest & 255, ORG + rest >> 8, big & 255, big >> 8, len(parts)]) + b''.join(bytes([n, len(b) & 255, len(b) >> 8]) for n, b in parts.items()) + b''.join(parts.values()))
 print(f'{len(P)} sounds, {len(tracks)} tracks: {raw} bytes, {len(mem) - base} after shortening; {len(samples)} samples, {sum(len(b) for b, _ in samples)} bytes, worst error {max(e for _, e in samples) / 155:.1f} %; memory to ${ORG + len(mem):04X}')
-STORE = int(os.environ.get('YS_STORE', 'A000'), 16); assert ORG + len(mem) <= STORE, 'the store of the stream begins there'; open(OUT, 'wb').write(mem)
+if OWN: assert ORG + len(mem) <= 0xB700; open(OUT, 'wb').write(own_dir.ljust(60, b'\0') + mem); sys.exit(0)
+STORE = int(os.environ.get('YS_STORE', 'A000'), 16); mem = mem[:own] if SLOT and rest is not None else mem; assert ORG + len(mem) <= STORE, 'the store of the stream begins there'; open(OUT, 'wb').write(mem)

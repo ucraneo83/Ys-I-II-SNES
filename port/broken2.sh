@@ -18,3 +18,8 @@ LESS='s/(  sta\.w SPALP\+3\n)/$1  sta.w SPALP+7\n/'
 make tight src/menu.asm "$LESS" && case "$(bash $D/test/run_crowd.sh $W/tight/build 2>&1)" in *right) echo "tight: right, as it should be";; *) echo "tight: WRONG TEST, the healthy version fails";; esac
 make crowd src/ys.asm 's/cmp #\$000C\n  bne \@plain/cmp #\$00FF\n  bne \@plain/' src/menu.asm "$LESS" && faulty crowd "$(bash $D/test/run_crowd.sh $W/crowd/build 2>&1)"
 make hidden src/ys.asm 's/  jsr PartSeen\n  bcs \@plain/  bra \@plain/' && faulty hidden "$(bash $D/test/run_crowd.sh $W/hidden/build 2>&1)"
+make spare src/ys.asm 's/(IconSets:[^\n]*\n)  lda #1 /$1  lda #\$000F /' && faulty spare "$(bash $D/test/run_items.sh $W/spare/build 2>&1)"
+# wrong rules: one point of experience too many for every enemy; a hit takes one point of life less. The player's own values have to be the original's
+rule() { YS_BUILD=$W/$1/build YS_TAG=_$1 bash $P/run_lock.sh $2 > /dev/null 2>&1; faulty $1 "$(python3 $D/test/logic2_check.py $P/logic2_known.txt $2=$YS_HOME/test/lock_$2_0_$1 2>&1 | head -1)"; }
+make points port/translate.py "s/(\\nMOD = WRITTEN)/\\nassert MEM['82'][0x1120] == 0x18; MEM['82'][0x1120] = 0x38\$1/" && rule points ii_s16
+make hurt port/translate.py "s/(\\nMOD = WRITTEN)/\\nassert MEM['82'][0x1068] == 0x18; MEM['82'][0x1068] = 0x38\$1/" && rule hurt ii_s16

@@ -116,6 +116,9 @@ SoundLoad:                      ; from Start: 8-bit A, 16-bit X and Y, data bank
 + pha
   bra @block
 @done:
+.IFDEF DRUMS
+  jsr DrumClear
+.ENDIF
   stz.w SNDR
   stx.w SNDP
   jsr SndByte                   ; the first three bytes are the number of the others
@@ -128,7 +131,7 @@ SoundLoad:                      ; from Start: 8-bit A, 16-bit X and Y, data bank
   rtl
 
 .IF BOOK == 2
-.INCLUDE "sndarea.inc"          ; SNDAREA: per file of an area (from $34 on, every other one) the number of its set; SNDSETS: address, bank of each
+.INCLUDE "sndarea.inc"          ; (with drums SNDSETS stands in drums.inc) SNDAREA: per file of an area (from $34 on, every other one) the number of its set; SNDSETS: address, bank of each
 SoundArea:                      ; from LoadArea: 8 bits, data bank $7E: does this area need other sounds?
   phx
   php
@@ -148,10 +151,25 @@ SoundArea:                      ; from LoadArea: 8 bits, data bank $7E: does thi
   sta.w SNDCUR
   inc a
   sta.w SNDREQ
+.IFNDEF DRUMS                   ; (with them the chip's own pieces have their own waves and go on)
+  lda.w $319A                   ; the sound chip's own music ends with that: also the same one has to begin again
+  cmp #$30
+  bcc +
+  stz.w $319A
+.ENDIF
 + plp
   plx
   rtl
   .INDEX 16
+.DEFINE SETS 1
+.ENDIF
+.IFDEF DRUMS
+.INCLUDE "drums.asm"
+.IF BOOK == 1
+.DEFINE SETS 1
+.ENDIF
+.ENDIF
+.IFDEF SETS
 SoundNew:                       ; vertical blank, the chip has answered: 8-bit A, 16-bit X, data bank $80
   lda.w SNDREQ
   dec a
@@ -181,7 +199,11 @@ SoundNew:                       ; vertical blank, the chip has answered: 8-bit A
   inc.w SNDLEFT
   sep #$20
   .ACCU 8
+.IFDEF DRUMS
+  lda #$8E
+.ELSE
   lda #$8C
+.ENDIF
   sta $2141
   lda.w SNDC
   inc a
@@ -192,6 +214,9 @@ SoundNew:                       ; vertical blank, the chip has answered: 8-bit A
 SoundMore:                      ; 8-bit A, 16-bit X and Y, data bank $80, while there is nothing else to do: 48 bytes
   ldy.w SNDLEFT
   beq @end
+.IFDEF DRUMS
+  jmp SoundFast
+.ENDIF
   ldx.w SNDP
   lda #16
   sta.w SNDLEN
@@ -257,6 +282,61 @@ MsuTick:                        ; vertical blank, 8-bit A, 16-bit X, data bank $
 @end:
   rtl
 
+.IFDEF DRUMS
+SoundFast:                      ; the same, 96 bytes, for blocks that lie within one bank; the next three bytes are fetched before the sound chip has answered (src/extra.spc). Y = threes left, not 0
+  ldx.w SNDP
+  lda.w SNDC
+  pha                           ; 1,s = counter
+  lda #32
+  pha                           ; 1,s = threes in this go, 2,s = counter
+  phd
+  pea $2100
+  pld
+  phb
+  lda.w SNDBK
+  pha
+  plb
+@three:
+  rep #$20
+  .ACCU 16
+  lda.w $0000,x
+  pha
+  sep #$20
+  .ACCU 8
+  lda.w $0002,x
+  xba
+  lda 7,s                       ; (under the word, the bank and D)
+- cmp $40
+  bne -
+  pla
+  sta $41
+  pla
+  sta $42
+  xba
+  sta $43
+  lda 5,s
+  inc a
+  sta 5,s
+  sta $40
+  inx
+  inx
+  inx
+  dey
+  beq +
+  lda 4,s
+  dec a
+  sta 4,s
+  bne @three
++ plb
+  pld
+  pla
+  pla
+  sta.w SNDC
+  stx.w SNDP
+  sty.w SNDLEFT
+  rtl
+.ENDIF
+
 SoundSend:                      ; vertical blank, 8-bit A, 16-bit X, data bank $80: one number per picture, as soon as the last one was taken
   ldx.w SNDLEFT
   bne @end
@@ -266,8 +346,18 @@ SoundSend:                      ; vertical blank, 8-bit A, 16-bit X, data bank $
 .IF BOOK == 2
   lda.w SNDREQ
   beq +
+  lda.l SONGW                   ; (not before the new area has said what music it wants)
+  bne @end
+.IFDEF DRUMS
+  jmp DrumArea
+.ELSE
   jmp SoundNew
+.ENDIF
 +
+.ENDIF
+.IFDEF DRUMS
+  jsr DrumSlot
+  bcs @end
 .ENDIF
   lda.w SNDR
   cmp.w SNDN

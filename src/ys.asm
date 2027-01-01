@@ -206,7 +206,7 @@ mptr   dsb 4                    ; map row, for the original's logic
 .IF BOOK == 2
 .DEFINE UON   $0200             ; unseen.asm
 .DEFINE SKYON   $02C0           ; the scene has the drifting sky (unseen.asm)
-.DEFINE SLOTTOP $02C2           ; places for sprite pictures * 2: 256, with the sky 128
+.DEFINE SLOTTOP $02C2           ; places for sprite pictures * 2: 256, with the sky 192
 .DEFINE TQN   $0230             ; moving tiles (unseen.asm)
 .DEFINE TQE   $0232
 .DEFINE WQN   $02D6           ; tiles of the map on their way from the ROM: 8 * blocks (3 at most)
@@ -219,9 +219,21 @@ mptr   dsb 4                    ; map row, for the original's logic
 .DEFINE SPALP $0870             ; ours -> the original's
 .DEFINE SETUSE $7F7C80          ; per set of ours: the picture (stamp) in which it was needed last
 .DEFINE SETMISS $7F7C90         ; so often a figure found no set
+.DEFINE ICKEEP $7F7C92          ; Ys II: which of the icons' four sets the icons on screen need (bits 0-3)
 .DEFINE UPQ   $0880             ; pictures to bring: place * 2, address, bank
 .DEFINE UPMAX 20
-.DEFINE PORTR  $1B4A             ; a large portrait beside the field: 1 left, 2 right, 0 none (port/hooks.txt)
+.DEFINE PORTR  $1B4A             ; a large portrait beside the field: 1 left, 2 right, 3 right without a text window, 4 game over, 0 none (port/hooks.txt)
+.DEFINE PKR    $1B26             ; the large portrait is kept while nothing about it changes (Actor): 1 = looked through, 2 = drawn anew
+.DEFINE PKOK   $1B2C             ; 1 = the sprite list has it whole; load.asm and menu.asm clear it when pictures go
+.DEFINE PKX    $1B2E             ; what it was drawn for: actor, place, picture, flags, first and last place in the sprite list, its colours (mixed)
+.DEFINE PKAX   $1B30
+.DEFINE PKAY   $1B32
+.DEFINE PKPIC  $1B34
+.DEFINE PKFLAG $1B36
+.DEFINE PKO    $1B38
+.DEFINE PKE    $1B3A
+.DEFINE PKA    $1B3C
+.DEFINE PKC    $1B3E
 .DEFINE LACKS  $1B4E             ; pictures that did not come into this frame
 .DEFINE OAMSAV $1B50
 .DEFINE PCAM   $1B4C             ; the view on its way there or back: its place, 0 = where Adol wants it
@@ -620,6 +632,30 @@ Main:
   jsl SoundMore                 ; (the sound chip's data, until it has them all)
   bra Main
 +
+.IFDEF DRUMS                    ; a piece of the disc waits for its drums: the game waits as well, its picture is still black then. (With the game going on it took 1.6 s until the music came)
+  lda.w STRNEW
+  bne @asked
+  lda #0                        ; (nothing begins: what begins later in this scene is not its first music any more, also when a script starts it by itself, as the last battle's)
+  sta.l SONGA
+  bra +
+@asked:
+  lda.l SONGA                   ; not in the middle of a scene (a boss begins): there it would be seen standing still. It goes on, with a little time for the set in every picture
+  bne @wait
+  jsl SoundMore
+  jsl SoundMore
+  bra +
+@wait:
+  lda.l DRCNT
+.IF BOOK == 2
+  ora.w SNDREQ
+.ENDIF
+  ora.w SNDLEFT
+  ora.w SNDLEFT+1
+  beq +
+  jsl SoundMore
+  bra Main
++
+.ENDIF
 - lda $4212
   and #1
   bne -
@@ -684,7 +720,22 @@ Main:
   jmp Main
 
 .ACCU 16
+.DEFINE LATEWAS $7F6F90         ; how many pictures had been missed at the last step
+.DEFINE SKYHOLD $7F6F92         ; not 0: so many more steps without the twinkling of the last fight's sky (SkyRow)
 Pass:                           ; one pass of the original's main loop
+.IF BOOK == 1
+  lda late                      ; the last fight: with four fireballs behind something a step takes a few lines more than a picture has, and then only every other picture shows a new one.
+  cmp.l LATEWAS                 ; The stars are 30 lines of it: after a missed picture they stand still for sixteen steps (44 steps a second on average before, 52 with eight)
+  sta.l LATEWAS
+  beq +
+  lda #16
+  bra ++
++ lda.l SKYHOLD
+  beq +++
+  dec a
+++ sta.l SKYHOLD
++++
+.ENDIF
   php
   phb
   phd
@@ -696,6 +747,7 @@ Pass:                           ; one pass of the original's main loop
   lda #$7E
   pha
   plb
+  jsl SongWait
   jsl RunLogic
 PassDone:
   rep #$30
@@ -1105,7 +1157,11 @@ Paint:
 + inx
   cpx #8
   bne -
-  lda.l CGBUF                   ; colour 0 lies behind the status area too, where it stays black: the field's goes its own way (BACK)
+  lda.l CGPREV                  ; colour 0 lies behind the status area too, where it stays black: the field's goes its own way (BACK)
+  and #$01FF
+  asl a
+  tax
+  lda.l COLTAB,x
   sta.l CGBUF+192
   lda #0
   sta.l CGBUF
@@ -1174,26 +1230,38 @@ SpriteSet:                      ; X = our set, A = the original's sprite set, or
   tyx
   sta.l CGBUF-32+1*2,x
   sta.l CGBUF-32+15*2,x
+  lda #$FFFF                    ; not as Convert left them: next time anew
+  sta.l CGPREV-32+1*2,x
+  sta.l CGPREV-32+15*2,x
 + rts
 .ENDIF
-Convert:                        ; 16 colours from $3C00+X to CGBUF+Y
-  lda #16
-  sta cnt
-- lda.l $7E3C00,x
+Convert:                        ; 16 colours from $3C00+X to CGBUF+Y. X and Y go on by 32. Most are as they were (a boss's flame turns a few in every step): then only a look
+  phb
+  pea $7F7F
+  plb
+  plb
+.REPT 16 INDEX I
+  lda.l $7E3C00+I*2,x
+  cmp.w (CGPREV&$FFFF)+I*2,y
+  beq +
+  sta.w (CGPREV&$FFFF)+I*2,y
   and #$01FF
   asl a
   phx
   tax
   lda.l COLTAB,x
-  tyx
-  sta.l CGBUF,x
   plx
-  inx
-  inx
-  iny
-  iny
-  dec cnt
-  bne -
+  sta.w (CGBUF&$FFFF)+I*2,y
++
+.ENDR
+  plb
+  txa
+  clc
+  adc #32
+  tax
+  tya
+  adc #32
+  tay
   lda #1
   sta cgnew
   rts
@@ -1225,13 +1293,55 @@ Spread:
   .db 127, $FF, $FF, 33, $FF, $FF, 10, 5, 0, 10, 11, 0, 10, 17, 0, 20, 23, 0, 1, 27, 0, 0
 
 ; --- the status area: one line per frame, in turn
-Status:
+.DEFINE STCOPY $7F6F50          ; what the status area shows at the moment, in the order of StList (64 bytes)
+Status:                         ; one quarter of it in every step, and only if something of it has changed (to draw it took 50 to 150 lines of a picture)
   lda prow
   inc a
-  and #3
   sta prow
+  and #3
   asl a
   tax
+  lda prow
+  and #$3C
+  beq @draw                     ; (all of it once in 64 steps, whatever happened)
+  stz tmp
+  phx
+  phb
+  sep #$20
+  .ACCU 8
+  lda #$7E
+  pha
+  plb
+  rep #$20
+  .ACCU 16
+  lda.l StFrom,x
+  tax
+- lda.l StList,x
+  beq @seen
+  bmi @byte
+  tay
+  lda.w $0000,y
+  bra @have
+@byte:
+  and #$7FFF
+  tay
+  lda.w $0000,y
+  and #$00FF
+@have:
+  cmp.l STCOPY,x
+  beq +
+  sta.l STCOPY,x
+  inc tmp
++ inx
+  inx
+  bra -
+@seen:
+  plb
+  plx
+  lda tmp
+  bne @draw
+  rts
+@draw:
   jmp (@lines,x)
 @lines:
   .dw @place, @life, @points, @gear
@@ -1434,6 +1544,21 @@ Status:
   sta numh
   jmp Bar
 
+StFrom:                         ; per quarter: where its values begin in StList
+  .dw StPlace-StList, StLife-StList, StPoints-StList, StGear-StList
+StList:                         ; places in bank $7E (+ $8000: a byte)
+StPlace:
+  .dw DPAGE+mapw, DPAGE+scene, DPAGE+gold, DPAGE+preview, 0
+StLife:
+  .dw DPAGE+lv, DPAGE+hp, DPAGE+hpmax, DPAGE+preview, 0
+StPoints:
+  .dw DPAGE+expl, DPAGE+exph, DPAGE+nextl, DPAGE+nexth, DPAGE+strg, DPAGE+defn, DPAGE+preview
+.IF BOOK == 2
+  .dw $2C44+$8000, $2C49+$8000
+.ENDIF
+  .dw 0
+StGear:
+  .dw DPAGE+eqsw, DPAGE+eqsh, DPAGE+eqar, DPAGE+eqri, DPAGE+eqit, DPAGE+itnow, DPAGE+itnew, $8025, DPAGE+ehpmax, DPAGE+ehp, 0
 TxGold:
   .db "GOLD ", 0
 TxLv:
@@ -1455,7 +1580,7 @@ TxStr:
 TxDef:
   .db "DEF ", 0
 TxOver:
-  .db "GAME OVER    PRESS START      ", 0
+  .db "   GAME OVER    PRESS START   ", 0
 TxEnemy:
   .db "ENEMY", 0
 
@@ -2039,11 +2164,23 @@ Camera:
 + lda.w PORTR
   and #$00FF
   beq @back
-  cmp #1                        ; the original shows 288 dots, we 256: to the side where the portrait is
-  beq +
-  lda #32
+  cmp #4
+  bne +
+  lda pcx                       ; game over: its box is the whole field. Our view may stand aside near the edge of a map; now it goes to the middle at once
+  clc
+  adc #16
+  sta camx
+  stz.w PCAM
+  bra @y
++ cmp #1                        ; the original shows 288 dots, we 256: portrait (128 dots) and text window (dots 128-279, mirrored 8-159) side by side, as there; only the hair at the
+  beq +                         ; outer edge is cut off. (With the whole portrait in view the window came to lie on the face's side of it: found by the maintainer)
+  cmp #2
+  beq +++
+  lda #32                       ; 3 (the end of Ys II): on the right and nothing but the voice: all of it
   bra ++
-+ lda #0
++++ lda #8
+  bra ++
++ lda #24
 ++ clc
   adc #16
   adc pcx
@@ -3448,6 +3585,9 @@ Sprites:
   cmp #$0200
   bcc @actor
 Icons:                          ; the icons of the open menu, in front of its window
+.IF BOOK == 2
+  jsr IconSets
+.ENDIF
   ldx #0
 @icon:
   phx
@@ -3582,7 +3722,60 @@ Actor:
   cmp #$FFB0
   bcs +
   rts
-+ lda.w $2EF8,x                 ; picture
++ stz.w PKR
+  lda.w PORTR
+  and #$00FF
+  bne +
+  stz.w PKOK
+  bra @draw
++ lda aflag                     ; a large portrait: 64 cells, and mostly nothing has changed since the last step
+  and #$0007
+  cmp #5
+  bne @draw
+  stz.w PKC
+  lda.w PKOK
+  beq @new
+  lda.w DISON
+  bne @new
+  cpx.w PKX
+  bne @new
+  lda ax
+  cmp.w PKAX
+  bne @new
+  lda ay
+  cmp.w PKAY
+  bne @new
+  lda.w $2EF8,x
+  and #$00FF
+  cmp.w PKPIC
+  bne @new
+  lda aflag
+  cmp.w PKFLAG
+  bne @new
+  lda oamn
+  cmp.w PKO
+  bne @new
+  inc.w PKR
+  bra @draw
+@new:
+  stz.w PKOK
+  stz.w PKC
+  stx.w PKX
+  lda ax
+  sta.w PKAX
+  lda ay
+  sta.w PKAY
+  lda.w $2EF8,x
+  and #$00FF
+  sta.w PKPIC
+  lda aflag
+  sta.w PKFLAG
+  lda oamn
+  sta.w PKO
+  lda #2
+  sta.w PKR
+@draw:
+  lda.w $2EF8,x                 ; picture
   and #$00FF
   jsr Calm
   asl a
@@ -3616,6 +3809,57 @@ Actor:
   lda.w $0000,y                 ; pieces, colours
   and #$00FF
   bne +
+  lda.w PKR
+  bne @portrait
+  rts
+@portrait:
+  cmp #1
+  beq @kept
+  lda oamn
+  sta.w PKE
+  lda.w PKC
+  sta.w PKA
+  lda.w LACKS
+  bne @lacks
+  inc.w PKOK
+@lacks:
+  rts
+@kept:                          ; it is in the list as it was: only its pictures' places stay in use, and the ninth bits of x are set again
+  lda.w PKC
+  cmp.w PKA
+  beq @same
+  ldx.w PKX                     ; other colour sets
+  jmp @new
+@same:
+  ldx.w PKO
+@sprite:
+  lda.w OAM+2,x                 ; tile -> place * 2 (TileOf the other way round)
+  lsr a
+  and #$00F0
+  sta tmp
+  lda.w OAM+2,x
+  and #$000E
+  ora tmp
+  tay
+  lda stamp
+  sta.w USED,y
+  lda.w OAM,x                   ; (on the right none reaches beyond the edge: only one on the left can lie at 240 and more)
+  and #$00FF
+  cmp #$00F0
+  bcc @inside
+  lda.w PORTR
+  and #$00FF
+  cmp #1
+  bne @inside
+  jsr HighX
+@inside:
+  inx
+  inx
+  inx
+  inx
+  cpx.w PKE
+  bcc @sprite
+  stx oamn
   rts
 + sta pcs
   lda aflag
@@ -3644,6 +3888,27 @@ Actor:
 + pla
   ora #$1000                    ; behind it
 ++ sta attrb
+  lda.w PKR
+  beq @pieces
+  lda.w PKC
+  asl a
+  adc #0
+  eor attrb
+  sta.w PKC
+  lda.w PKR
+  cmp #1
+  bne @pieces
+  lda pcs                       ; kept: on to the next part
+  asl a
+  asl a
+  sta tmp
+  tya
+  sec
+  adc tmp
+  inc a
+  tay
+  jmp @part
+@pieces:
   iny
   iny
 @piece:                         ; down, right, pattern, shape
@@ -3861,31 +4126,6 @@ Piece:                          ; shape: 1 = 32 dots wide, 8 = mirrored, $30 = 1
   sta pcell
   stz row
 @row:
-  stz colm
-@col:
-  lda colm
-  eor flipx
-  sta tmp
-  lda row
-  eor flipy
-  asl a
-  clc
-  adc tmp
-  adc pcell
-  jsr OneCell
-  inc colm
-  lda wide
-  cmp colm
-  bcs @col
-  inc row
-  lda high
-  cmp row
-  bcs @row
-  rts
-
-OneCell:                        ; A = cell, at column colm and row row of the piece
-  and #$01FF
-  sta gcell
   lda row
   asl a
   asl a
@@ -3898,21 +4138,89 @@ OneCell:                        ; A = cell, at column colm and row row of the pi
   bcc +
   cmp #$FFF1
   bcs +
-  rts
-+ lda colm
-  asl a
-  asl a
-  asl a
-  asl a
-  clc
-  adc px
+  jmp @below
++ stz colm
+  lda px
   sta sx
+@col:
+  lda sx
   cmp #256
   bcc +
   cmp #$FFF1
-  bcs +
-  rts
-+ ldx oamn
+  bcc @right
++ lda colm
+  eor flipx
+  sta tmp
+  lda row
+  eor flipy
+  asl a
+  clc
+  adc tmp
+  adc pcell
+  and #$01FF
+  sta gcell
+  tax                           ; the short way, as in Cell1: its picture is there and has no mask (a large portrait: 64 cells in every step)
+  lda.w DISON
+  bne @long
+  lda.w SLOTOF,x
+  and #$00FF
+  cmp #$00FE
+  bcs @long
+  asl a
+  tay
+  txa
+  sec
+  sbc maskc
+  cmp #64
+  bcc @long
+  lda stamp
+  sta.w USED,y
+  tyx
+  lda.l TileOf,x
+  ora attr
+  ldx oamn
+  cpx #$0200
+  bcs @right
+  sta.w OAM+2,x
+  lda sy
+  xba
+  and #$FF00
+  sta tmp
+  lda sx
+  and #$00FF
+  ora tmp
+  sta.w OAM,x
+  lda sx
+  bpl +
+  jsr HighX
++ inx
+  inx
+  inx
+  inx
+  stx oamn
+  bra @right
+@long:
+  jsr OneCell
+@right:
+  lda sx
+  clc
+  adc #16
+  sta sx
+  inc colm
+  lda wide
+  cmp colm
+  bcc @below
+  jmp @col
+@below:
+  inc row
+  lda high
+  cmp row
+  bcc +
+  jmp @row
++ rts
+
+OneCell:                        ; gcell at sx, sy
+  ldx oamn
   cpx #$0200
   bcc +
   rts
@@ -3950,6 +4258,14 @@ SolidPic:
   .REPT 64
   .dw $FFFF
   .ENDR
+QuadPic:                        ; 16 pictures of four quarters: bit 0 upper left, 1 upper right, 2 lower left, 3 lower right
+.REPT 16 INDEX Q
+.REPT 4 INDEX T
+.REPT 16
+  .dw ((Q>>T)&1)*$FFFF
+.ENDR
+.ENDR
+.ENDR
 ; --- gcell -> Y = its place * 2; carry = it is not there (yet)
 GetCell:
   ldx gcell
@@ -4064,7 +4380,9 @@ GetCell:
 @mask:                          ; X = mask
   lda upn
   cmp upmax
-  bcs @no
+  bcc +
+  jmp @no
++
   sep #$20
   .ACCU 8
   stz.w MASKNEW,x
@@ -4082,8 +4400,30 @@ GetCell:
 @rom:
   lda upn
   cmp upmax
-  bcs @no
+  bcc +
+  jmp @no
++
+  lda gcell                     ; the edge of the light against a window
+  ora #$8000
+  sec
+  sbc.l LMB
+  cmp #20
+  bcs +
   lda gcell
+  and #$001F
+  tax
+  lda.l LMS,x
+  and #$000F
+  xba
+  lsr a
+  clc
+  adc #QuadPic&$FFFF
+  sta gsrc
+  lda #QuadPic>>16
+  sta gbank
+  ldy #$FFFF
+  jmp @place
++ lda gcell
   and #$01FC                    ; 4 cells per block of 256 words
   tax
   lda.l BLOCKS+2,x
@@ -4217,13 +4557,25 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
   lda.w SPALP,x
   and #$00FF
   cmp #16
+.IF BOOK == 2
+  bcc +
+  lda.l ICBIT,x                 ; one of the icons' four: free for a figure if no icon on screen needs it
+  and #$00FF
+  and.l ICKEEP
+  bne @keep
+  lda #1
+  bra @age
++
+.ELSE
   bcs @keep                     ; a menu's icons have it
+.ENDIF
   txa
   asl a
   tax
   lda stamp
   sec
   sbc.l SETUSE,x
+@age:
   cmp 5,s
   bcc @keep
   beq @keep
@@ -4240,6 +4592,10 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
   phx
   lda.w SPALP,x                 ; its owner has none any more
   and #$00FF
+.IF BOOK == 2
+  cmp #16
+  bcs +                         ; (the icons)
+.ENDIF
   tax
   sep #$20
   .ACCU 8
@@ -4247,7 +4603,7 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
   sta.w SPALOF,x
   rep #$20
   .ACCU 16
-  plx
++ plx
   bra @free
 @full:                          ; more than eight in one picture: this figure borrows the last one, whose owner keeps his colours. Counted for the tests
   lda.l SETMISS
@@ -4292,6 +4648,78 @@ GetSet:                         ; A = the original's sprite colour set -> A = ou
 
 .IF BOOK == 2
 ; --- a menu's icons take four of the eight colour sets for sprites, its cursor and the black covers one. The other three are for figures that one can see
+ICBIT: .db 1, 2, 4, 8, 0, 0, 0, 0
+IconSets:                       ; before the icons are drawn: which of their four sets do they need? Those they get (back); the others are for the figures (GetSet). A box "Adol gets ..." has one icon
+  lda #1                        ; the first one always stays: SetFor and SpriteSet see by it that icons are there
+  sta tmp2
+  lda.w ICN
+  and #$00FF
+  asl a
+  asl a
+  tax
+- dex
+  dex
+  dex
+  dex
+  phx
+  lda.l ICONS+2,x
+  and #$00C0
+  asl a
+  asl a
+  xba
+  tax
+  lda.l ICBIT,x
+  and #$00FF
+  tsb tmp2
+  plx
+  bne -
+  lda tmp2
+  sta.l ICKEEP
+  ldx #3
+@set:
+  lda.l ICBIT,x
+  and tmp2
+  and #$00FF
+  beq @next
+  txa
+  clc
+  adc #$001A
+  sta tmp
+  lda.w SPALP,x
+  and #$00FF
+  cmp tmp
+  beq @next
+  phx
+  cmp #16
+  bcs +
+  tax                           ; the figure that has it looks for another one
+  sep #$20
+  .ACCU 8
+  lda #$FF
+  sta.w SPALOF,x
+  rep #$20
+  .ACCU 16
+  lda 1,s
+  tax
++ sep #$20
+  .ACCU 8
+  lda tmp
+  sta.w SPALP,x
+  rep #$20
+  .ACCU 16
+  lda tmp
+  jsr SpriteSet
+  lda upmax                     ; (the colours take the time of four pictures)
+  sec
+  sbc #4
+  bpl +
+  lda #0
++ sta upmax
+  plx
+@next:
+  dex
+  bpl @set
+  rts
 SetFor:                         ; Actor: A = the original's colour set of the part at Y -> A = ours
   pha
   lda.w SPALP

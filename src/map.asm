@@ -25,24 +25,7 @@
 MapPut:                         ; A tiles from ($10) to the cells from $3A, $3B on (seen from the camera); $10 goes on
   sta.w MPN
   stz.w MPN+1
-  lda.b $3B                     ; the picture: these columns of this row are new (window.asm)
-  sta.w WY
-  lda.b $3A
-  clc
-  adc.w MPN
-  dec a
-  bmi @unseen                   ; all of it left of the camera
-  cmp #48
-  bcc +
-  lda #47
-+ tax
-  lda.b $3A
-  bpl +
-  lda #0
-+ cmp #48
-  bcs @unseen
-  jsr WinMapAgain
-@unseen:
+  stz.w WWORD                   ; counts the tiles that change
   lda.b $11                     ; the area's own page 3 lies at $E000
   pha
   cmp #$60
@@ -92,8 +75,11 @@ MapPut:                         ; A tiles from ($10) to the cells from $3A, $3B 
   sep #$20
   .ACCU 8
   lda ($10),y
+  cmp.l $7F0000,x
+  beq +
   sta.l $7F0000,x
-  rep #$20
+  inc.w WWORD
++ rep #$20
   .ACCU 16
 @next:
   iny
@@ -105,6 +91,24 @@ MapPut:                         ; A tiles from ($10) to the cells from $3A, $3B 
   .INDEX 8
   pla
   sta.b $11
+  lda.b $3B                     ; the picture: these columns of this row are new (window.asm), if a tile has changed or something lay over them (the last boss of Ys II puts his whole room there again and again, as it is: 38 steps a second)
+  sta.w WY
+  lda.b $3A
+  clc
+  adc.w MPN
+  dec a
+  bmi @unseen                   ; all of it left of the camera
+  cmp #48
+  bcc +
+  lda #47
++ tax
+  lda.b $3A
+  bpl +
+  lda #0
++ cmp #48
+  bcs @unseen
+  jsr WinMapAgain
+@unseen:
   lda.b $10
   clc
   adc.w MPN

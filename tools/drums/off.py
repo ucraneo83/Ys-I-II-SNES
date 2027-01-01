@@ -1,0 +1,3 @@
+# offline, without the game: recording without drums + drums, against the CD, in the first 6.4 s
+import os, sys, numpy as np
+O = os.path.expanduser(os.environ.get('YS_HOME', '~/ys') + '/drums/%s/' % sys.argv[1] + ''); pc = lambda f: np.fromfile(f, '<i2', offset=8, count=int(44100 * float(sys.argv[2])) * 2).reshape(-1, 2).astype(float).mean(1); c = pc(os.path.expanduser(os.environ.get('YS_HOME', '~/ys') + '/msu/ys-snes-%s.pcm' % sys.argv[1] + '')); w = pc(O + 'without.pcm'); d = c - w; print('taken out: level %.0f of %.0f; like the CD itself %.2f, what is left like the drums %.2f (0 = clean)' % (np.sqrt((d ** 2).mean()), np.sqrt((c ** 2).mean()), np.corrcoef(c, d)[0, 1], np.corrcoef(w, d)[0, 1]))

@@ -2,7 +2,7 @@
 
 Since milestone 5 the game logic is not rewritten: `port/translate.py` turns the PC-Engine program (HuC6280) into 65816 code
 at build time, from the user's disc. What touches the PC-Engine's hardware or BIOS is replaced by routines in `src/native.asm`;
-the list of replacements is `port/hooks.txt`. The generated code is the game's: it stays in `~/ys/build`, never in the repository.
+the list of replacements is `port/hooks.txt`. The generated code is the game's: it stays in `~/ys/build`, never in this folder.
 
 ## Why it works
 * About 90 % of the instructions exist on the 65816; the rest (bit branches, swaps, register clears) become 2-6 instructions.
@@ -66,7 +66,11 @@ The low three bits of a ROM bank are those of the original's bank: a task's bank
   against the image's own CRC-16. A track repeats as a whole, as on the console.
 * The logic's calls are the original's (`Song`, `SongRepeat`, `SongTrack`, `SongPause`, `SongResume`, `SongFade`, `VoicePlay` in `src/native.asm`); `MsuTick` in every vertical
   blank starts a track as soon as its file is there and moves the volume: fades of 2.5 or 6 seconds. Without an MSU-1, or without a file, it is silent and nothing waits.
-* One difference on purpose: the original begins a track again after every new area, because the drive had to read data. Here the same track goes on.
+* **Music at a change of scene (2026-12-31).** The original: a new area ($7D11) ends the music, clears its note of the last piece ($319B) and reads the disc, so there is silence and every piece begins again; between
+  scenes of one area (field and Zeptik) the old piece fades for 2.5 seconds and goes on from there on the way back. The maintainer's rule here, everywhere: the same piece simply goes on; for another one the old one is
+  silent at once and the new one begins from its beginning. `SongScene` ($7CA5, Ys II $7F04: every change of scene) sets `SONGW`; the first `Song` after it decides; if none comes within 45 passes, `SongWait` ends the music
+  after a change of area and leaves it alone within one. In Ys II the area's sounds wait for that decision and for the old piece's end ($94), or it went on for a second while they were loaded.
+  `test/run_music.sh [BUILD ROUTE FROM]` (`POKE=PICTURE` for the case "the same piece"), `port/play_music.lua` for whole playthroughs. (Twice found by the maintainer: first the missing step at a change of area, then the scenes within one. The whole of Ys I with it: 203 of 204 changes right, the last is the return to the title.)
 * Loudness: the disc at 224 of 255 (`MSUFULL`), a voice of the chip at 25 of 127 (`M` in `snd_conv.py`): one voice at full level is 22 % of the disc's full level, as on the
   console (measured balance in PCERecomp's `mix.h`, from Mednafen).
 * Cutscenes: `test/run_film_test.sh NAME FIRST STAGE` (every dot), `test/title_check.py` and `test/title_solid.py` (the title, its words letter by letter), `test/names_check.py` (the makers' names, line by line), `test/run_wide.sh`. The console's CD drive takes about 1.7 s from the command to the first sound; the pieces start that much later than the command in the recording.
@@ -76,8 +80,6 @@ The low three bits of a ROM bank are those of the original's bank: a task's bank
 ## The CD's music without MSU-1 (milestone 12)
 * `tools/build_stream.py` makes one pass of each piece out of the files of `build_msu.py`: exact loop (found to the sample, blended over a tenth of a second), mono. The music of Book I is plain BRR, 11,636 values a second, in chunks of 153 bytes (17 blocks);
   speech and cutscenes, and nearly everything in Book II, have 5 bytes a block instead of 9 (`tools/vqstream.c`, YS2.md). 5.06 MB. `tools/mkrom.py` spreads the chunks over the free banks of an 8 MB cartridge (ExLoROM, map mode $32, header in both halves).
-* The chip's own filter takes 6 to 12 dB off the upper third of what is stored, snares and cymbals first. `bright` in `tools/build_stream.py` raises exactly that beforehand; the room for it comes from the eighth voice, which plays the same as the streamed one, half as loud.
-  Pieces are made louder only as far as their drums stand it. `test/tone_check.py` compares recordings with the CD from the bass to the cymbals.
 * `src/stream.asm`: in every vertical blank the main processor tells the sound chip either to expect a chunk or that there is none. A chunk goes by HDMA 1-3 in the first 51 lines of the
   picture, three bytes and a counter per line; it costs almost no time. The chip (`Burst` in `src/sound.spc`) reads along, about 54 of the 65 cycles of a line, and reports what arrived whole;
   what did not is sent again. Its store holds three seconds.
@@ -87,7 +89,7 @@ The low three bits of a ROM bank are those of the original's bank: a task's bank
   The vertical blank switches HDMA 1-3 off first thing. If there is no answer for 20 pictures all the same, the main processor takes the chip's number (`STRSYNC`, 0 in all tests).
 * With an MSU-1 the files are used instead. Where the second half of the cartridge cannot be reached (the usual Mesen does not know this kind) there is silence: `STROFF`.
 * Tests: `test/run_stream.sh` (every piece, loop, end, pause, fades, effects over the music), `test/run_cart.sh` (routes of the scripted player: right pieces, and heard),
-  `test/run_snes9x.sh` (Snes9x core: 99 % the wave of the CD below 3 kHz). Emulator: see "Tests" in BUILD.md.
+  `test/run_snes9x.sh` (Snes9x core: 99 % the wave of the CD below 3 kHz). Emulator: `mesenh-exlo` (`MESEN=` another one).
 
 ## Windows, texts and houses (milestone 6)
 * `src/window.asm`: the original writes windows and letters into its video map. Here those words are kept in RAM (WMAP $7F:2000, by cell from the
@@ -168,7 +170,7 @@ name the place (`port/where.py`, `port/stack.py`).
 * The test corrects what differs, so it can hide a thing that never happens in ours: a door that stayed shut was found only by walking in. Now it says
   when a scene change did not come by itself; and always play the new thing too (`port/run_visit.sh NAME SCENE ENTRY "KEYS" "FRAMES"`).
 * `port/bt.sh [NAME ...]` builds and compares, and stops if the build failed. `run_crash.sh SCENE` shows the way into a crash.
-* `port/run_saves.sh`: save, switch off, CONTINUE, walk on, LOAD: every value as saved.
+* `port/run_saves.sh`: save, switch off, CONTINUE, walk on, LOAD: every value as saved. `run_menus.sh` makes `release/menus.png`.
 * Menu stretches (`load wing item save equip gear gift chest`): what differs is the font of the digits in the lists and single frames when a window opens or
   the arrow blinks. `run_broken.sh c`: icons in wrong colours, wrong cursor step, unchanged texts, saved games read from the wrong place.
 * `port/run_broken.sh e`: places only the scripted player has reached (after a spoken text, Reah's portrait) and the opening of a wide window, every single picture.
@@ -184,3 +186,33 @@ name the place (`port/where.py`, `port/stack.py`).
 * Speed: `port/run_passes.sh SCENE [ROM]` = lines of the screen per pass, where they go, passes longer than a frame; `run_late.sh "SCENES" [ROM]` = late frames with
   the same dice for both ROMs. One run says little: the released ROM had 21 to 137 late frames in the same scene.
 * `port/run_all_scenes.sh`, `run_fight.sh`, `run_look.sh NAME "150-330 right" "200 300"` (play and take pictures), `run_hot.sh` (profile).
+
+## Speed of bosses and portraits (2026-12-30)
+Found by the maintainer on a real device; a note of 2026-12-27 ("at the first boss a third of the pictures come late") had been left open, and the playthroughs only ask whether a scene can be finished.
+* **First boss, 37 -> 59 steps a second.** He reads two rows of 45 cells back from the picture in every step. `WinRead` did rows inside the 48 columns that we keep in one go and everything else cell by cell: now `@long` does those
+  too, with the same words as before. `Convert` looks at each colour and converts only those that changed (`CGPREV`), instead of 14 sets in every step in which one flickers.
+* **Second boss, 49 -> 56.** `Div16` uses the console's divider when the divisor fits into 8 bits. All other fights: 58 to 60 (`test/run_boss_speed.sh`).
+* **Large portraits, 43 -> 60.** 64 cells went the long way through `Piece`, `OneCell` and `GetCell` in every step. Cells that are loaded and have no mask take a short way, and a portrait that has not changed stays in the
+  sprite list as it is (`PKOK`: same actor, place, picture, flags, place in the list and colour sets, nothing missing); only its pictures' places are marked as used. `MaskPair` knows open windows.
+* **Lips.** They are moved by the logic, 15 steps a movement, the voice runs by itself (track 29 of the disc): in a slow scene they fall behind. Original: 36 movements in 570 pictures; ours had 794, now 570 to 573
+  (`test/run_feena.sh`, which looks at her mouth in the pictures as well). The original's program stands still while the drive looks for the track (6.8 s after the portrait, 13 pictures before the voice is heard), and reads the
+  area again after it (about 5 s): those waits are left out.
+* **Portrait and text window.** In the original they stand side by side (dots 0-127 and 128-279 of 288). With the portrait's outer edge at ours, `WinFit` had to move the window onto it, and a window's black does not cover sprites. The
+  view now stands 24 dots further in: all of the window, all of the face, the outermost hair cut off. `PORTR` 3 = a portrait without a window (Ys II): all of it. Ys II has three, in areas $46, $48 and $4C (Feena at the end); until 2026-12-31 only $48 was hooked, and the end showed five sixths of her face (seen on the playthrough's pictures).
+
+## Game over, and the dark beside an open menu (2026-12-30)
+* **The box of GAME OVER** is the original's whole field. Our view stands up to 32 dots aside near the edge of a map, and the box went with it (found by the maintainer). `PORTR` 4 puts the view in the middle at once; the line in the status area is centred.
+* **Things shone through the dark while a menu was open** (enemies in the mines of Ys I, people, doors and chests in rooms not yet seen in Ys II): with a window open `WinWord` said what covers a figure, and it knows neither the light nor unseen rooms.
+  Now it only speaks for cells that a window covers (`MaskPair`, `MaskCells`). `test/snes9x_tour.py` counts dots that shine in the dark: 126 in scene 6 before, 0 now.
+* **The round edge of the light** is figures, too, and where a window lies over it the original covers them with 20 cells of its own (A12:73B6). They were never made here, and what lay in their place tore the edge. Now `MaskEdge` keeps for each cell
+  which of its quarters cover, and `GetCell` takes the picture for that from `QuadPic`. Compared by eye with the original's menu in the mine (a recorded session with SELECT added).
+* **Loading beside an enemy:** when a room starts, the original places its enemies at fixed cells, also where he stands (they come back later only out of sight). A game saved on such a cell with little life ends at once; so it does on the console.
+  `tools/save_edit.py` reads and changes saved games.
+
+## Speed of the last fight of Ys I (2026-12-31)
+* It had 44 steps a second (30 at the lowest) in every build so far; `test/boss_speed.py` said 60 because it took "boss life 0" during his speech for his end (corrected: his life has to be seen above 0 first).
+* On average a picture has 80 lines to spare; single steps miss it by a few: 240 lines as a rule, 265 to 290 with figures behind something (`port/step.lua`: every step and its parts; `port/prof.lua` + `prof.py`: instructions by routine. The coarse `speed.lua` counts the time
+  from one label to the next, waiting included: twice it pointed at the wrong routine).
+* `SkyRow` works on four cells at a time. After a missed picture the stars stand still for 16 steps (`SKYHOLD`): about 30 lines. With 8 steps: 52.6 on average, 37 at the lowest, 2 of 73 seconds under 45 (before 39).
+* The status area is drawn only where one of its values has changed, and all of it once in 64 steps (`StList`).
+

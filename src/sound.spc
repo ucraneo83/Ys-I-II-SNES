@@ -65,6 +65,10 @@ SLOT 0 $0200
 .DEFINE EXP   $D4              ; the main processor's count: its next command has the number after this
 .DEFINE PAR   $D5              ; port 2 with a command
 .DEFINE SYNC  $D3              ; the main processor has said what it had to say in this picture
+.IFDEF DRUMS                   ; Ys I: the chip's own pieces lie in one place, one at a time, and the disc's drums are played by src/drums.spc
+.INCLUDE "drmem.inc"
+.INCLUDE "drvars.inc"
+.ENDIF
 
 .BANK 0 SLOT 0
 .ORG 0
@@ -103,11 +107,20 @@ Start:
   cmp x, #8
   bne -
   mov LAST, $F4
+.IFDEF DRUMS
+  mov SNOM, #124
+.ENDIF
   call !Load                    ; first the data, three bytes at a time, in the main processor's idle moments (SoundMore)
   mov $FA, #133                 ; 8000 / 133 = 60.2 steps a second (the original's driver: 60.3)
   mov $F1, #$01
 Loop:
   call !Played
+.IFDEF DRUMS
+  mov a, DST
+  beq +
+  call !DRCODE
++
+.ENDIF
   mov $F2, #$7C                 ; has the voice come round to the beginning of its store? then what is there is known exactly (pitch and clock do not agree to the last digit)
   mov a, $F3
   and a, #$40
@@ -124,7 +137,11 @@ Loop:
   mov y, #17
 @many:
   mul ya
+.IFDEF DRUMS
+  call !EXTRA
+.ELSE
   movw SFILL, ya
+.ENDIF
 + mov a, $F4
   cmp a, $F4
   bne Loop
@@ -211,6 +228,15 @@ Played:                         ; the streamed voice: counts the blocks it has p
   mov a, $FE                    ; since the last look
   beq +
   mov STM, a
+.IFDEF DRUMS
+  mov a, DWT
+  setc
+  sbc a, STM
+  mov DWT, a
+  bcs @sooner
+  dec DWT+1
+@sooner:
+.ENDIF
   mov a, SFILL
   setc
   sbc a, STM
@@ -222,6 +248,7 @@ Played:                         ; the streamed voice: counts the blocks it has p
   call !StreamDry
 + ret
 
+.IFNDEF DRUMS
 Bell:                           ; command $8D: sample 46 once, on the eighth voice: the bell of area $46 (in its set only), 8000 values a second
   mov TWOV, #0
   mov $F2, #$70
@@ -242,7 +269,12 @@ Bell:                           ; command $8D: sample 46 once, on the eighth voi
   mov $F2, #$4C
   mov $F3, #$80
   ret
-NewData:                        ; command $8C: other sounds (Ys II has a set for every area). The six voices are silent, the streamed one plays on from its store
+.ENDIF
+NewData:
+.IFDEF TWO                      ; (Ys II with drums: no room for all of it here)
+  call !EXTRA+9
+.ELSE
+                                ; command $8C: other sounds (Ys II has a set for every area). The six voices are silent, the streamed one plays on from its store
   mov x, #11
   mov a, #0
 - mov ACT+x, a
@@ -259,18 +291,68 @@ NewData:                        ; command $8C: other sounds (Ys II has a set for
   mov y, a
   cmp a, #$67
   bne -
+.IFNDEF DRUMS
   mov a, TWOV
   bne +
   mov $F2, #$77                 ; and of the bell's
   mov $F3, #0
 +
+.ENDIF
   mov NMASK, #0
   mov $F2, #$3D
   mov $F3, #0
   mov FADE, #0
   mov DUCK, #0
+.ENDIF
   mov $F4, LAST                 ; ready
+.IFDEF DRUMS                    ; command $8E: a part of the memory: how many threes, where to, the threes. (A piece of the chip's own spoils the front of the drums: they are not heard then. What comes to their program ends them)
+  call !Triple
+  mov HEAD, $F5
+  mov HEAD+1, $F6
+  decw HEAD                     ; (the place counts as one)
+  mov $F4, LAST
+  call !Triple
+  mov PTR, $F5
+  mov PTR+1, $F6
+  mov $F4, LAST
+.IFDEF TWO                      ; an area's sounds ($0A00, $0B00) leave the piece in the slot as it is: it goes on after them
+  mov a, PTR+1
+  cmp a, #$0B
+  beq @keep
+  cmp a, #$0A
+  bne @ends
+  mov a, PTR
+  beq @keep
+@ends:
+  call !MusicStop
+@keep:
+.ENDIF
+  mov a, DST
+  beq @place
+  mov DST, #2
+  cmp PTR+1, #DRCODE>>8
+.IFDEF TWO                      ; (the player and its head come: another piece's set)
+  bne @place
+.ELSE
+  bcc @place
+.ENDIF
+  mov DST, #0
+@place:
+  cmp SON, #2                   ; (the stream has to be looked after)
+  beq @slow
+  call !EXTRA+3
+  mov EXP, LAST
+  bra @there
+@slow:
+  call !LoadThrees
+@there:
+.IFDEF TWO
+  mov DUSED, #$3F               ; other waves lie there: every voice has to begin again when a track takes it
+  call !MusicDirty
+.ENDIF
+.ELSE
   call !Load
+.ENDIF
   mov a, $FD
   mov PEND, #0
   ret
@@ -282,6 +364,13 @@ Load:                           ; the data, three bytes at a time; the first thr
   mov HEAD, $F5
   mov HEAD+1, $F6
   mov $F4, LAST
+.IFDEF DRUMS
+  call !LoadThrees
+  mov $F2, #$4C                 ; the samples are there: all voices begin
+  mov $F3, #$3F
+  ret
+LoadThrees:
+.ENDIF
 @load:
   call !Triple
   mov y, #0
@@ -300,8 +389,10 @@ Load:                           ; the data, three bytes at a time; the first thr
   decw HEAD
   bne @load
   mov EXP, LAST
+.IFNDEF DRUMS
   mov $F2, #$4C                 ; the samples are there: all voices begin
   mov $F3, #$3F
+.ENDIF
   ret
 
 Triple:                         ; waits for the next three bytes
@@ -396,6 +487,9 @@ Step:
   eor a, #$FF
   and a, NMASK
 + mov NMASK, a
+.IFDEF DRUMS
+  call !Again
+.ENDIF
   mov a, ACT+x                  ; level: none for a track that is over or stands still
   beq @silent
   mov a, #1
@@ -434,6 +528,20 @@ Step:
   mov $F3, a
 + ret
 
+.IFDEF DRUMS
+Again:                          ; a drum had this voice, and now a track wants it: the wave begins again
+  mov a, DUSED
+  and a, BIT
+  beq +
+  mov a, ACT+x
+  beq +
+  mov $F2, #$4C
+  mov $F3, BIT
+  mov a, DUSED
+  eor a, BIT
+  mov DUSED, a
++ ret
+.ENDIF
 Track:                          ; X = track: reads on until this step is over
   mov a, PL+x
   mov PTR, a
@@ -567,9 +675,29 @@ Command:                        ; A = number, or $80 all quiet, $81 music off, $
 + cmp a, #$90
   bcc +
   jmp !Stream
+.IFDEF DRUMS
++ cmp a, #$8E
+  bne +
+  jmp !NewData
+.IFDEF TWO
++ cmp a, #$8D
+  bne +
+  jmp !EXTRA+6
+.ENDIF
++ cmp a, #$8F
+  bne +
+  mov a, PAR
+  beq @nodrums
+  jmp !DRCODE+3
+@nodrums:
+  mov DNX, #0
+  mov SNOM, #124
+  ret
+.ELSE
 + cmp a, #$8D
   bne +
   jmp !Bell
+.ENDIF
 + bcs @no
   setc
   sbc a, #$80
@@ -683,6 +811,13 @@ Play:
 Stream:                         ; $90 begins (port 2: divider), $91 silent, $92 fades (port 2: how fast), $93 full volume, $94 stops where it is, $95 goes on
   cmp a, #$90
   bne +
+.IFDEF DRUMS
+  mov DST, #0
+  mov a, DNX
+  beq @without
+  call !DRCODE+6
+@without:
+.ENDIF
   mov a, PAR
   and a, #$7F
   mov SDIV, a
@@ -750,7 +885,12 @@ Stream:                         ; $90 begins (port 2: divider), $91 silent, $92 
 StreamFull:
   mov SFAD, #0
   mov SVOL, #0
-  mov SVOL+1, #124              ; (the pieces are at 0.9: with this the disc is as loud as by MSU-1)
+.IFDEF DRUMS
+  mov SVOL+1, SNOM
+.ELSE
+  mov SVOL+1, #124
+.ENDIF
+                                ; (the pieces are at 0.9: with this the disc is as loud as by MSU-1)
 StreamVol:
   mov $F2, #$60
   mov $F3, SVOL+1

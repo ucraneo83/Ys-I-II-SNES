@@ -74,17 +74,49 @@ StreamTick:                     ; vertical blank, 8-bit A, 16-bit X and Y, data 
 + sta.w STROK
   jsr StrNext
 @news:
-.IF BOOK == 2
-  lda.w SNDREQ                  ; other sounds first
-  beq +
-  jmp SoundNew
+.IFDEF DRUMS
+  lda.w STRCMD                  ; the old piece shall stop: before anything is sent for the next one
+  cmp #$94
+  beq @stop
+  cmp #$91
+  bne +
+@stop:
+  jmp @cmd
 +
 .ENDIF
+.IF BOOK == 2
+  lda.w SNDREQ                  ; other sounds first, but only when the new area has said what music it wants (SONGW), and the old one was told to stop
+  beq +
+.IFDEF DRUMS
+  lda.l SONGW
+  bne @later
+  lda.w STRCMD
+  beq @area
+  jmp @cmd
+@area:
+  jmp DrumArea
+.ELSE
+  lda.l SONGW
+  bne +
+  lda.w STRCMD
+  bne @cmd
+  jmp SoundNew
+.ENDIF
++
+.ENDIF
+.IFDEF DRUMS
+  jsr DrumNext                  ; what a piece needs before it begins
+  bcc +
+  rtl
++
+.ENDIF
+@later:
   lda.w STRNEW
   beq +
   jmp StrBegin
 + lda.w STRCMD
   beq @feed
+@cmd:
   sta $2141
   lda.w STRPAR
   sta $2142
@@ -192,6 +224,19 @@ StrChunk:
   sep #$20
   .ACCU 8
   lda.w SNDQ,x
+.IFDEF DRUMS
+  beq +                         ; a piece of the chip's own whose track is not there yet: it waits for DrumSlot
+  cmp #$12
+  bcs +
+  cmp.l SLOTCUR
+  beq +
+  lda.w STRNUM
+  and #7
+  sta.w SNDR
+  stz.w STRNUM
+  lda #0
++
+.ENDIF
   sta $2142
 ++ lda #$9F
   sta $2141
@@ -251,6 +296,11 @@ StrNext:                        ; on to the next chunk
 
 StrBegin:
   stz.w STRNEW
+  lda.w STRCMD
+  cmp #$94                      ; (the old piece shall stop: it does)
+  bne +
+  stz.w STRCMD
++
   stz.w STRACT
   stz.w STROK
   ldx #0
@@ -275,6 +325,15 @@ StrBegin:
   jmp StrSend
 @found:
   stx.w STRROW
+.IF BOOK == 1
+.IFDEF DRUMS
+  lda.l STRTAB+1,x              ; packed: its books come where the back of the drums lies
+  bmi +
+  lda #2
+  sta.l DRBAD
++
+.ENDIF
+.ENDIF
   rep #$20
   .ACCU 16
   lda.l STRTAB+3,x

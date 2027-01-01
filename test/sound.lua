@@ -8,7 +8,7 @@ local function send(n) local q = (emu.read(0x5FB, ram) + 1) & 7; emu.write(0x5E0
 emu.addEventCallback(function()
   f = f + 1; if not loaded and f < 100 and emu.read(0x1B48, ram) | emu.read(0x1B49, ram) << 8 == 0 then return end; if emu.read(0x1B48, ram) | emu.read(0x1B49, ram) << 8 ~= 0 then loaded = f; if f > 600 then out:write("not loaded after 600 pictures\n"); out:close(); emu.stop(0) end; return end
   if not told then told = true; out:write("loaded after picture " .. (loaded or 0) .. "\n") end
-  if f < loaded + 20 then return end
+  if f < loaded + 20 or set and not asked and f < (tonumber(os.getenv("YS_ASK")) or 0) then return end          -- (YS_ASK: the title loads its own area's sounds first; asked for earlier, another set would be overwritten)
   if set and not asked then asked = f; emu.write(0x21E, set + 1, ram); emu.write(0x21F, set, ram); return end          -- Ys II: the set of another area, as SoundArea asks for it
   if set and not there then local left = emu.read(0x1B48, ram) | emu.read(0x1B49, ram) << 8; if loaded > asked then there = f; out:write(string.format("set %d came in %d pictures\n", set, loaded - asked)) elseif f > asked + 200 then out:write("the set did not come\n"); out:close(); emu.stop(0) end; return end
   if i == 0 or t > list[i][2] + 6 then i = i + 1; t = -6; if not list[i] then out:close(); emu.stop(0); return end; send(0x80); out:write(string.format("sound %02X\n", list[i][1])) end

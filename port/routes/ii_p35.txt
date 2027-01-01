@@ -22,10 +22,8 @@ read 1400
 read 1400
 save bell1
 read 1400
-read 1400
+read 500
 save bell2
-read 1400
-save bell3
 expect 2ACA+08
 stairs 47 71 up
 wait 60

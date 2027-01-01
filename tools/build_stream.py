@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build_stream.py MSU_DIR OUT_DIR   the CD's music and speech of Ys I for the SNES's own sound chip: one pass of each piece with an exact loop, mono, BRR.
 Reads the files of build_msu.py (from the user's own disc). OUT_DIR/stream.bin: chunks of 153 bytes = 17 blocks (102 bytes for the ports 1 and 2, then 51 for port 3: src/stream.asm);
-OUT_DIR/stream.txt: per piece number, first chunk, chunk of the loop (-1: played once), chunks, divider of the rate (128000 / divider values a second)"""
+YS_CUT=dir: beginning and loop are chosen as in the files there (for a recording without its drums: as with them). OUT_DIR/stream.txt: per piece number, first chunk, chunk of the loop (-1: played once), chunks, divider of the rate (128000 / divider values a second)"""
 import os, subprocess, sys, tempfile, numpy as np
 src, out = sys.argv[1:3]; T = os.path.dirname(os.path.abspath(__file__)); CH = 17 * 16
 # piece: from where on it repeats itself (seconds, rough), length of the loop (seconds), divider
@@ -16,7 +16,7 @@ if TWO:                             # Ys II has twice as much sound: 5 bytes a b
     # 17, the bosses' music, is short and full of cymbals; with more values a second its store runs dry while another area's sounds come in
 if os.environ.get('YS_ONLY'): k = set(map(int, os.environ['YS_ONLY'].split())); LOOP = {n: v for n, v in LOOP.items() if n in k}; ONCE = {n: v for n, v in ONCE.items() if n in k}
 tmp = tempfile.mkdtemp(); subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', tmp + '/stream', T + '/vqstream.c', '-lm'], check=True)
-def load(n): return np.fromfile(f'{src}/ys-snes-{n}.pcm', '<i2', offset=8).reshape(-1, 2).astype(np.float32).mean(1)
+def load(n, src=src): return np.fromfile(f'{src}/ys-snes-{n}.pcm', '<i2', offset=8).reshape(-1, 2).astype(np.float32).mean(1)
 def resample(x, ratio, cut):          # windowed sinc; ratio = new rate / old rate; cut = highest frequency kept (of the old rate, 0..0.5)
     N = int(len(x) * ratio); W = int(np.ceil(16 / (2 * cut))); y = np.empty(N, np.float32); k = np.arange(-W, W + 1)
     p = np.concatenate([np.zeros(W + 2, np.float32), x, np.zeros(W + 4, np.float32)])
@@ -42,17 +42,17 @@ def louder(y, rate, loop):            # y: the values; loop: from where on they 
     m = len(z) // int(rate / 10) * int(rate / 10); q = np.sqrt((z[:m].reshape(-1, int(rate / 10)) ** 2).mean(1)); return z.astype(np.float32), f'{db:+.1f} dB (loud parts {was:.1f} -> {20 * np.log10(np.percentile(q[q > 50], 90) * .9 / 32768):.1f}, held down {100 * (g < .97).mean():.0f} % of the time)', 100 * (g < .97).mean()
 SCENES = (21, 24, 25, 26, 27) if TWO else (21, 22, 23, 28); ALL = LOUD; BRIGHT = {n: 10 for n in [*LOOP, *ONCE]}; LOUDER = {17: 3} if TWO else {}
 for k in os.environ.get('YS_TRY', '').split(): n_, d_, b_, l_ = k.split(':'); n_ = int(n_); LOOP[n_] = (*LOOP[n_][:2], int(d_)); BRIGHT[n_] = float(b_); LOUDER[n_] = float(l_)          # for trials: piece:divider:brighter:louder
-blob = b''; lines = []; first = 0; WHOLE = {17} if TWO else set(LOOP)          # pieces in whole blocks of 9 bytes: all music of Ys I. Everything else has 5 bytes a block, which is rougher: Ys II has twice as much sound, there only 17 is whole, short and full of cymbals
+blob = b''; lines = []; when = []; first = 0; WHOLE = {17} if TWO else set(LOOP)          # pieces in whole blocks of 9 bytes: all music of Ys I. Everything else has 5 bytes a block, which is rougher: Ys II has twice as much sound, there only 17 is whole, short and full of cymbals
 if os.environ.get('YS_WHOLE'): WHOLE = set(map(int, os.environ['YS_WHOLE'].split()))
 subprocess.run(['gcc', '-O2', '-w', '-o', tmp + '/whole', T + '/stream.c', '-lm'], check=True)
 if os.environ.get("YS_LOOPS", "1") == "0": LOOP = {}          # YS_LOOPS=0: without the music, for trials
 for n in list(LOOP) + list(ONCE):
-    tight = n not in WHOLE; CH = (30 if tight else 17) * 16; x = load(n); div = LOOP[n][2] if n in LOOP else ONCE[n]; rate = 128000 / div; on = np.flatnonzero(np.abs(x) > 60); beg = max(0, on[0] - 400); beg = min(beg, 7350) if n in SCENES else beg          # (the sound of a cutscene keeps its place, but for the sixth of a second that its books take on their way)
+    tight = n not in WHOLE; CH = (30 if tight else 17) * 16; x = load(n); o = load(n, os.environ['YS_CUT']) if 'YS_CUT' in os.environ else x; div = LOOP[n][2] if n in LOOP else ONCE[n]; rate = 128000 / div; on = np.flatnonzero(np.abs(o) > 60); beg = max(0, on[0] - 400); beg = min(beg, 7350) if n in SCENES else beg          # (the sound of a cutscene keeps its place, but for the sixth of a second that its books take on their way)
     if n in LOOP:
-        tries = [finetune(x, int((LOOP[n][0] + d) * 44100), round(LOOP[n][1] * 44100))[::-1] + (d,) for d in (np.arange(0, 9.6, .25) if TWO else np.arange(0, 6, .5))]; top = max(t[0] for t in tries); best = next(t for t in tries if t[0] > top - .06);          # the earliest place that is about as good as the best: what lies before it is on the cartridge twice
+        tries = [finetune(o, int((LOOP[n][0] + d) * 44100), round(LOOP[n][1] * 44100))[::-1] + (d,) for d in (np.arange(0, 9.6, .25) if TWO else np.arange(0, 6, .5))]; top = max(t[0] for t in tries); best = next(t for t in tries if t[0] > top - .06);          # the earliest place that is about as good as the best: what lies before it is on the cartridge twice
         fit, P, d = best; a = int((LOOP[n][0] + d) * 44100); f = 4410        # crossing over in a tenth of a second
         w = np.linspace(0, 1, f); x = x.copy(); x[a + P - f:a + P] = x[a + P - f:a + P] * np.sqrt(1 - w) + x[a - f:a] * np.sqrt(w) if fit < .5 else x[a + P - f:a + P] * (1 - w) + x[a - f:a] * w; x = x[:a + P]
-        cl = round(P * rate / 44100 / CH); ratio = cl * CH / P; ci = int(np.ceil((a - beg) * ratio / CH)); start = a - ci * CH / ratio; x = np.concatenate([np.zeros(max(0, -int(start)), np.float32), x[max(0, int(start)):]]); total = ci + cl; info = f'loop {P / 44100:.3f} s from {a / 44100:.1f} s, waves alike {fit:.2f}'
+        cl = round(P * rate / 44100 / CH); ratio = cl * CH / P; ci = int(np.ceil((a - beg) * ratio / CH)); start = a - ci * CH / ratio; x = np.concatenate([np.zeros(max(0, -int(start)), np.float32), x[max(0, int(start)):]]); total = ci + cl; when.append(f'{n} {start / 44100:.6f} {ratio * 44100:.4f} {ci} {total} {17 if n in WHOLE else 30}'); info = f'loop {P / 44100:.3f} s from {a / 44100:.1f} s, waves alike {fit:.2f}'
     else:
         x = x[beg:min(on[-1] + 4000, int(LENGTH[n] * 44100) if n in LENGTH else 1 << 40)]; ratio = rate / 44100; total = int(np.ceil(len(x) * ratio / CH)); ci = -1; info = 'once'
     y = resample(x, ratio, .46 * min(1, rate / 44100)); y = np.concatenate([y, np.zeros(max(0, total * CH - len(y)), np.float32)])[:total * CH]
@@ -66,4 +66,4 @@ for n in list(LOOP) + list(ONCE):
     np.clip(np.round(y * .9 / VOICES), -32000, 32000).astype('<i2').tofile(tmp + '/a'); r = subprocess.run([tmp + ('/whole' if n in WHOLE else '/stream'), tmp + '/a', str(ci * CH // 16 if ci >= 0 else -1), tmp + '/b'], capture_output=True, text=True, check=True).stdout.split()
     d = np.frombuffer(open(tmp + '/b', 'rb').read(), np.uint8).reshape(-1, 51, 3); blob += np.concatenate([d[:, :, :2].reshape(len(d), -1), d[:, :, 2]], 1).tobytes(); total += 14 * tight; ci += 14 * (tight and ci >= 0); lines.append(f'{n} {first} {first + ci if ci >= 0 else -1} {total} {div + 128 * (n in WHOLE)}'); first += total
     print(f'{n}: {total * CH / rate:.1f} s at {rate:.0f}, {total * 153 / 1024:.0f} KB, {info}; noise of the compression {r[1]} dB below', flush=True)
-os.makedirs(out, exist_ok=True); open(out + '/stream.bin', 'wb').write(blob); open(out + '/stream.txt', 'w').write('\n'.join(lines) + '\n'); print(f'{first} chunks, {len(blob) / 1048576:.2f} MB = {-(-first // 214)} banks')
+os.makedirs(out, exist_ok=True); open(out + '/stream.bin', 'wb').write(blob); open(out + '/stream.txt', 'w').write('\n'.join(lines) + '\n'); open(out + '/timing.txt', 'w').write('# piece, second of the track where its first block begins, values per second of the track, chunk of the loop, chunks, blocks a chunk (tools/build_drums.py)\n' + '\n'.join(when) + '\n'); print(f'{first} chunks, {len(blob) / 1048576:.2f} MB = {-(-first // 214)} banks')

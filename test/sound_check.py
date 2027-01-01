@@ -15,6 +15,14 @@ for i, a in enumerate(DIR):
         if mem[p] & 1: break
         p += 9
     SIZE[i] = n
+if os.getenv('YS_OWN'):           # Ys II with drums: a piece of the chip's own has its own waves, 48 on (tools/build_drums2.py; one piece a run; test/sound.lua waits 20 pictures after every loading, so its beginning is not in the log)
+    q = open(os.environ['YS_OWN'], 'rb').read()
+    for i in range(15):
+        a = q[i * 4] | q[i * 4 + 1] << 8
+        if not a: break
+        p = a - 0x28A0 + 60; n = 16
+        while not q[p] & 1: p += 9; n += 16
+        SIZE[48 + i] = n
 def orig(L):
     st = [None] * 6; rows = []
     for l in L[:-1]:
@@ -54,7 +62,7 @@ for n, L in sorted(S.items()):
         return a[0] == 'n' or abs(math.log2(a[0] / b[0])) < .03
     drift = lambda k: round(k * (60.15 / 60.0988 - 1)) if os.getenv("YS_SNDONLY") else 0          # the chip makes 60.15 steps a second, the picture comes 60.10 times: long pieces
     def score(off): return sum(all(any(same(o, r[c]) for d in (-1, 0, 1) if 0 <= k + drift(k) + off + d < len(rows) for o in [rows[k + drift(k) + off + d][c]]) or not 0 <= k + drift(k) + off < len(rows) for c in range(6)) for k, r in enumerate(g))
-    off = max(range(-4, 5), key=score); ok = score(off); wrong = len(g) - ok
+    off = max(range(-4, 40 if os.getenv("YS_OWN") else 5), key=score); ok = score(off); wrong = len(g) - ok
     for k, r in enumerate(g):
         if 0 <= k + drift(k) + off < len(rows):
             for c in range(6):

@@ -930,7 +930,7 @@ SkyNew:                         ; a new scene is made: which sky, if any
   sta.w USET+6
   lda #6*32
   sta.w USET+8
-  lda #128
+  lda #192
   sta.w SLOTTOP
   inc.w SKYON
   ldx #120                      ; no row is there yet
@@ -950,15 +950,19 @@ SkyNew:                         ; a new scene is made: which sky, if any
 @sets:
   .dw 3*32, 4*32, 5*32
   .ACCU 8
-SkyTiles:                       ; to the upper half of the sprites' video memory, which this scene does without: tiles $300-$3FF of the map
+SkyTiles:                       ; 96 behind the landscape's 160 (tiles $A0-$FF of the map), 128 in the last quarter of the sprites' video memory ($380-$3FF), which this scene does without: the ghost and Adol need 72 places
   ldx.w SKYON
   beq +
   jsr Dark
-  ldx #$5000
+  ldx #$2A00
   ldy.w SKYTIL
   lda #SKYBK
   jsr SrcVram
-  ldx #$2000
+  ldx #96*32
+  jsr Go
+  ldx #$5800
+  stx $2116
+  ldx #128*32
   jsr Go
 + rts
   .ACCU 16

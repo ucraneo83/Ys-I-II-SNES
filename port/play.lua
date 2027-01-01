@@ -21,7 +21,10 @@ local out = os.getenv("YS_OUT"); local ram = emu.memType.snesWorkRam; local rom 
 for l in io.lines(os.getenv("YS_VARS")) do local k, v = l:match("(%S+) (%d+)"); V[k] = tonumber(v) end
 local function b(a) return emu.read(a, ram) end
 local function w(a) return b(a) | b(a + 1) << 8 end
-local log = io.open(out .. "/play.txt", "w"); local f, step, since, S, want, hold = 0, 1, 0, {}, {}, 0
+local log = io.open(out .. "/play.txt", "w"); 
+-- a trap counts when its code has run: the cutscenes use the memory of its mark for themselves
+if os.getenv("YS_SYM") then for l in io.lines(os.getenv("YS_SYM")) do local k, a = l:match("^(%x%x):(%x%x%x%x) Trap$"); if k then trapat = tonumber(k .. a, 16); emu.addMemoryCallback(function() trapped = true end, emu.callbackType.exec, trapat, trapat, emu.cpuType.snes, emu.memType.snesMemory) end end end
+local f, step, since, S, want, hold = 0, 1, 0, {}, {}, 0
 HOUSES = os.getenv("YS_BOOK") == "2" and 48 or 64          -- the first scene that is a house
 cont = os.getenv("YS_CONT")      -- go on from the battery memory
 calm = tonumber(os.getenv("YS_CALM") or "90")      -- frames after a scene has changed without pressing anything
@@ -97,14 +100,15 @@ emu.addEventCallback(function()
   if trace and f % 10 == 0 then local x, y = w(V.acx), w(V.acy); if x ~= tx0 or y ~= ty0 then tx0 = x; ty0 = y; local k = {}; for n in pairs(want) do k[#k + 1] = n end; log:write(string.format("  %d: %d,%d entry %d busy %02X window %d\n", f, x, y, b(0x6E), b(0x25), b(0x3E))) end end
   if os.getenv("YS_STEPS") and f % tonumber(os.getenv("YS_STEPS")) == 0 then say("at, way of " .. (way and way.n or -1)) end
   if f % 3000 == 0 then say("... " .. (S[step] and S[step].text or "") .. string.format(" (%d ways planned)", plans or 0)) end
-  if b(0x5F6) ~= 0 then return stop(string.format("TRAP at %02X:%04X in step %s; file %02X, read last %02X, $10 %04X, $1E %04X, stack %s", b(0x5FA), w(0x5F8), S[step] and S[step].text or "-", b(0x2E49), b(0x520), w(0x10), w(0x1E), (function() local t = {}; for k = 0, 23 do t[#t + 1] = string.format("%02X", b(0x1E8 + k)) end; return table.concat(t, " ") end)())) end
+  if b(0x5F6) ~= 0 and (trapped or not trapat) then return stop(string.format("TRAP at %02X:%04X in step %s; file %02X, read last %02X, $10 %04X, $1E %04X, stack %s", b(0x5FA), w(0x5F8), S[step] and S[step].text or "-", b(0x2E49), b(0x520), w(0x10), w(0x1E), (function() local t = {}; for k = 0, 23 do t[#t + 1] = string.format("%02X", b(0x1E8 + k)) end; return table.concat(t, " ") end)())) end
   if f >= last then return stop("out of time in step " .. (S[step] and S[step].text or "-")) end
   if f < 100 or cont and f < 260 then if cont and f >= 80 and f < 85 then want.start = true end; since = 0; return end
   local sc = b(0x6D); if sc ~= cs then cs = sc; came = f; cache = {}; block = {}; say("scene " .. sc) end
   if avoidfor ~= step * 256 + sc then avoidfor = step * 256 + sc; avoid = {}; local s = S[step]
     inner = {}; for _, t in ipairs(E) do if t[1] == sc and t[10] then for x = t[3], t[3] + t[5] - 1 do for y = t[4], t[4] + t[6] - 1 do inner[(y * 256 + x) * 4 + ({D = 1, U = 2, R = 3, L = 4})[t[7]]] = {t[10], t[11]} end end end end
     for _, t in ipairs(E) do if t[1] == sc and not t[10] and not opened[t[8]] and not (s and s[1] == "stairs" and tonumber(s[2]) >= t[3] and tonumber(s[2]) < t[3] + t[5] and tonumber(s[3]) == t[4]) and not (s and s[1] == "exit" and t[8] == tonumber(s[2]) and (not s[3] or t[9] == tonumber(s[3]))) then for x = t[3], t[3] + t[5] - 1 do for y = t[4], t[4] + t[6] - 1 do avoid[y * 256 + x] = true end end end end
-    avoid[w(V.acy) * 256 + w(V.acx)] = nil end
+    local q = w(V.acy) * 256 + w(V.acx); under = avoid[q] and q; avoid[q] = nil end          -- he stands on one: it counts again as soon as he has left it
+  if under and w(V.acy) * 256 + w(V.acx) ~= under then avoid[under] = true; under = nil end
   if f % 64 == 0 then cache = {} end            -- (doors)
   local near0 = tonumber(os.getenv("YS_FIGHT") or ""); if near0 and f >= near0 and f < near0 + 200 and f % 4 == 0 then local t = {}      -- YS_FIGHT=frame: who stands how near, in dots
     local h = b(0x76); local X, Y = b(0x2F78 + h) | b(0x2FB8 + h) << 8, b(0x2FF8 + h) | b(0x3038 + h) << 8
@@ -123,6 +127,7 @@ emu.addEventCallback(function()
   if s[1] ~= "press" and s[1] ~= "wait" and s[1] ~= "run" and s[1] ~= "read" and s[1] ~= "pick" and s[1] ~= "hand" and not (s[1] == "boss" and b(0x3E) == 0) and s[1] ~= "save" and s[1] ~= "expect" and s[1] ~= "peek" and s[1] ~= "hold" and (busy or sc >= HOUSES) then if f % 16 < 3 and f - came > calm then want.a = true end; busyfor = f - (busyat or 0) < 90 and busyfor or f; busyat = f; if f - busyfor > 9000 then stop("stuck in a text or an event, step " .. s.text) end; return end
   if s[1] == "go" then local ok, e = walk(near(tonumber(s[2]), tonumber(s[3])), step); if ok then done() elseif e then stop("no way: " .. s.text) end
   elseif s[1] == "exit" then
+    if through == tonumber(s[2]) and sc == through then through = nil; return done("he is there already") end
     if not s.e then for _, t in ipairs(E) do if t[1] == sc and t[8] == tonumber(s[2]) and (not s[3] or t[9] == tonumber(s[3])) then s.e = t; s.from = sc; break end end end
     if s.e and sc ~= s.from then return done() end
     if s.e and s.e[8] == s.from then local x, y = w(V.acx), w(V.acy); if s.x and math.abs(x - s.x) + math.abs(y - s.y) > 8 then return done("inside the scene") end; s.x = x; s.y = y end
@@ -133,6 +138,7 @@ emu.addEventCallback(function()
     local ok, e = walk(function(x, y) return x >= t[3] and x < t[3] + t[5] and y >= t[4] and y < t[4] + t[6] end, step)
     if ok then want[({D = "down", U = "up", R = "right", L = "left"})[t[7]]] = true elseif e then return stop("no way to the exit: " .. s.text) end
   elseif s[1] == "chest" then                    -- from below, until its text has come (somebody may push him away)
+    s.sc = s.sc or sc; if sc ~= s.sc and sc < HOUSES then through = sc; return done("a door: he went through, to scene " .. sc) end          -- (he pushes up, so he may be through before its text has been seen)
     if s.got then return done("opened") end; s.up = s.up or 0; if s.up > 160 then return done("NOTHING came out of it") end
     local ok, e = walk(near(tonumber(s[2]), tonumber(s[3]) + 1), step); if ok then s.up = s.up + 1; if f % 40 < 20 then want.up = true end elseif e then return stop("no way: " .. s.text) end
   elseif s[1] == "stairs" then                   -- inside the scene: to this cell, then on until he is somewhere else

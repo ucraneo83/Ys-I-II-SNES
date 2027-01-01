@@ -14,13 +14,15 @@ What this project adds was written with Claude, an AI model from Anthropic, unde
 Both games are complete, from the opening to the ending, as two ROMs of 8 MB: `Ys Book I.sfc` and `Ys Book II.sfc`. All towns, fields, houses, shops, menus,
 saved games, enemies, bosses, magic, cutscenes, the title screen, the sound effects, and the CD's music and speech, compressed inside the cartridge.
 
-A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full and its
-experience was raised. It opened every chest of both games, owned every item that the shops sell and went through the optional gifts and trades.
+A scripted player went through both games with nothing but the buttons. It had help, so nobody should read more into it: its life was kept full, its
+experience was raised, it got gold for the first shops and more life for the last fight of Book I, and in one side test a sword was put into its bag. Nobody has played either game through without such help yet. It opened every chest of both games, owned every item that the shops sell and went through the optional gifts and trades.
 
 Good to know:
 * You see 256 of the original's 288 dots in width, at the original size. The rest of the screen is a larger status area.
 * The CD's music is mono and compressed, in Book II more tightly than in Book I.
-* The busiest scenes run slower than full speed, most of all the belfry in Book II: mostly 45 to 56 steps a second instead of 60, at times 30 to 44.
+* The drums of the looped songs can be played by the sound chip itself, which brings back much of the treble that the compression loses. What that needs (the drum sounds and every stroke) is taken out of the CD's recordings, so it is not in this repository; the build leaves the drums out and says so.
+  The programs that make them are in `tools/drums`, step by step so far; one command for your own disc is being prepared, see [docs/BUILD.md](docs/BUILD.md). `tools/drumpack.py` puts the finished drums of a game into one file for your own further builds; like the ROM it contains the game's music and is not for passing on.
+* The busiest scenes run slower than full speed, most of all the top of the belfry in Book II: about 50 steps a second instead of 60. The bosses run at 53 to 60.
 * Spoken scenes that have no text in the original have none here either.
 * Fights, prices and experience are the original's.
 
@@ -48,10 +50,11 @@ in one folder with the ROM, which has to have the same name and must not be zipp
 ## Building
 On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book I & II.chd"`. What has to be installed and what happens: [docs/BUILD.md](docs/BUILD.md). There is no patch file: neither game ever came out for the SNES, so there is no ROM that a patch could be applied to.
 
-`build_all.sh` prints the CRC32 of both ROMs at the end. With the disc named in docs/BUILD.md they have to be these:
+`build_all.sh` prints the CRC32 of both ROMs at the end. These are the ones made here with the disc named in docs/BUILD.md. On another kind of processor yours can differ: the music is packed with fast arithmetic that rounds differently there.
 
 | Build | `Ys Book I.sfc` | `Ys Book II.sfc` | |
 |---|---|---|---|
+| 2026-12-30, second | AFDC497C | 513E92C5 | Book II: right colours for the statues and the door beside "Adol gets the Cleria Shield" |
 | 2026-12-30 | AFDC497C | 826AA656 | L and R change the item (Book II: also the magic); Book II is faster where rooms are still dark, and the people in its last scene and beside the open equipment window have the right colours |
 | 2026-12-29 | 75FB74F3 | 335B6C75 | two freezes gone: when the equipment is closed (both), with the Life Drop (Book II) |
 | 2026-12-28 | 91E522A2 | FF2C97A1 | first public version |

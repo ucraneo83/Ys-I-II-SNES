@@ -10,6 +10,7 @@
 *.cue
 *.iso
 *.bin
+*.drums
 *.brm
 *.pickle
 *.png
