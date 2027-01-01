@@ -54,6 +54,7 @@ On Linux (or WSL on Windows), with your own disc image: `./build_all.sh "Ys Book
 
 | Build | `Ys Book I.sfc` | `Ys Book II.sfc` | |
 |---|---|---|---|
+| 2026-12-31 | BED39C92 | 75DFF4B2 | without the optional drums. Both: bosses run faster (the last fight of Book I from 44 to about 53 steps a second, the last boss of Book II from 38 to 60); another area's music begins at once and from its beginning, the same piece goes on; large portraits stand whole in the picture, and Feena's lips move with her voice. Book II: the ghost and the bell in the belfry are whole |
 | 2026-12-30, second | AFDC497C | 513E92C5 | Book II: right colours for the statues and the door beside "Adol gets the Cleria Shield" |
 | 2026-12-30 | AFDC497C | 826AA656 | L and R change the item (Book II: also the magic); Book II is faster where rooms are still dark, and the people in its last scene and beside the open equipment window have the right colours |
 | 2026-12-29 | 75FB74F3 | 335B6C75 | two freezes gone: when the equipment is closed (both), with the Life Drop (Book II) |
