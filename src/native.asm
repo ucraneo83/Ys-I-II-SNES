@@ -334,7 +334,7 @@ VoicePlay:                      ; speech from the disc: A = number of the file
 SongGo:                         ; A = 1: once, 3: again and again
   pha
   lda.w MSUON
-  bne +
+  bne @msu                      ; (a name of its own: 2026-12-31 a + of the lines below caught this jump, and every start with an MSU-1 crashed)
   lda.w SONG                    ; without MSU-1: from the cartridge (StreamTick)
   sta.w MSUTRK
   pla
@@ -346,7 +346,8 @@ SongGo:                         ; A = 1: once, 3: again and again
   lda #1
   sta.w STRNEW
   rtl
-+ lda #0
+@msu:
+  lda #0
   sta.w MSUCTL                  ; (the vertical blank leaves it alone now)
   lda.w SONG
   sta.w MSUTRK

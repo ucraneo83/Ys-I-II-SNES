@@ -96,7 +96,7 @@ emu.addEventCallback(function()
     if lastshot and pass > lastshot + 2 then finish("pictures done") end
     shown, next_ = next_, nil                   -- (the interrupt of this frame prepared the next picture)
   end
-  if not on and f == 130 and emu.read(V.scene, ram) ~= I.scene then emu.write(V.scene, (I.scene - 1) % (os.getenv("YS_BOOK") == "2" and 48 or 57), ram); press = f end      -- the test button R: to the next scene
+  if not on and f >= 130 and f % 60 == 10 and emu.read(V.scene, ram) ~= I.scene then emu.write(V.scene, (I.scene - 1) % (os.getenv("YS_BOOK") == "2" and 48 or 57), ram); press = f end      -- the test button R: to the next scene (again until it is taken: with the drums the game waits for the first song's set)
   if not on and (not press or f > press + 150) and f > 140 and emu.read(V.loadn, ram) > 0 and emu.read(V.scene, ram) == I.scene then on = true; if not draw then emu.write(V.lock, 1, ram) end end      -- the scene is there (a new game starts in it)
   if emu.read(0x5F6, ram) ~= 0 then finish(string.format("TRAP at %02X:%04X", emu.read(0x5FA, ram), emu.read(0x5F8, ram) | emu.read(0x5F9, ram) << 8)) end
   if f > 6000 or draw and begun and f > (moved or f) + 90 then finish("too long") end

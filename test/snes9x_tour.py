@@ -42,11 +42,15 @@ if film:
 else:
     first, last = (int(x) for x in (sys.argv[4:6] or (0, 47 if book == 2 else 56))); run(130)
     for s in range(first, last + 1):
-        n = 57 if book == 1 else 48; l0 = w16(V['loadn']); tries = 0
-        while w16(V['loadn']) == l0 and tries < 60:      # refused while an event or a text runs: close it, try again
-            ram[V['scene']] = (s - 1) % n; ram[V['scene'] + 1] = 0; run(5, 'r'); run(14); tries += 1
-            if w16(V['loadn']) == l0: run(4, 'a'); run(6)
-        if w16(V['loadn']) == l0: bad.append(f'scene {s}: not entered'); continue
+        n = 57 if book == 1 else 48; core.retro_reset.argtypes = ()
+        for power in (0, 1):                           # a long event (the ending in Ys II's scene 34) holds him: once more from power-on (2026-12-30: everything after it was "not entered")
+            if power: core.retro_reset(); frames[0] = 0; run(400)
+            l0 = w16(V['loadn']); tries = 0
+            while w16(V['loadn']) == l0 and tries < 60:  # refused while an event or a text runs: close it, try again
+                ram[V['scene']] = (s - 1) % n; ram[V['scene'] + 1] = 0; run(5, 'r'); run(14); tries += 1
+                if w16(V['loadn']) == l0: run(4, 'a'); run(6)
+            if w16(V['loadn']) != l0: break
+        else: bad.append(f'scene {s}: not entered'); continue
         run(130); a = shot(); is_ = w16(V['scene']); got.append((f'{s}a' + ('' if is_ == s else f' is {is_}'), a))
         for k in ('down', 'left', 'up', 'right', 'down', 'right'): run(18, k)
         b = shot(); got.append((f'{s}b', b)); run(20); run(5, 'x'); run(50); c = shot(); got.append((f'{s}c', c))

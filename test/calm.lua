@@ -15,7 +15,7 @@ else
   local function at(n) return I[n] | 0x800000 end
   emu.addMemoryCallback(function() local c = emu.getState(); want = {c["cpu.x"], c["cpu.a"] & 255} end, emu.callbackType.exec, at("Calm"), at("Calm"), emu.cpuType.snes, emu.memType.snesMemory)
   emu.addMemoryCallback(function() if f >= 500 then local c = emu.getState(); o:write(string.format("%d %d %d %d %d\n", f - 500, want[1], want[2], b(V.tmp), b(V.aflag) & 7)) end end, emu.callbackType.exec, at("Calm@same"), at("Calm@same"), emu.cpuType.snes, emu.memType.snesMemory)
-  emu.addEventCallback(function() f = f + 1; emu.write(0x1B79, f >= 490 and tonumber(mode) or 0, ram); if f == 200 then emu.write(V.scene, (s - 1) % 57, ram); press = 4 end; if f < 500 then return end
+  emu.addEventCallback(function() f = f + 1; emu.write(0x1B79, f >= 490 and tonumber(mode) or 0, ram); if f >= 200 and f < 380 and f % 60 == 20 and emu.read(V.scene, ram) ~= s then emu.write(V.scene, (s - 1) % 57, ram); press = 4 end; if f < 500 then return end
     if f >= 500 + N then r:close(); o:close(); emu.stop(0); return end
     local q = {}; for a = 0x2200, 0x3FFC, 4 do q[#q + 1] = string.pack("<I4", emu.read32(a, ram) & 0xFFFFFFFF) end; r:write(table.concat(q)) end, emu.eventType.endFrame)
 end

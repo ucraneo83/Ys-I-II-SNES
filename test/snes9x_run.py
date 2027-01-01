@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """snes9x_run.py ROM OUT_DIR [PIECE ...]   the ROM in the Snes9x of RetroArch (libretro core), without a window: does the CD's music come from the cartridge there, too?
-Each piece is asked for at the title menu and recorded for 12 seconds; the recording is compared with the CD's own track (~/ys/msu): loudness over time in 8 bands"""
+Each piece is asked for at the title menu and recorded for 12 seconds (SECS); the recording is compared with the CD's own track (~/ys/msu): loudness over time in 8 bands"""
 import ctypes as C, os, sys, wave
 import numpy as np
 rom, out = sys.argv[1:3]; pieces = [int(x) for x in sys.argv[3:]] or [3, 4, 5, 6, 7, 17, 18, 19, 29, 30, 31, 96, 100, 104]; os.makedirs(out, exist_ok=True)
@@ -25,7 +25,7 @@ run(260); sound.clear(); run(300); q = np.concatenate(sound).astype(float); prin
 for k in range(8): ram[0x5E0 + k] = 0x80          # the title's own music off
 ram[0x5FB] = (ram[0x5FB] + 1) & 7; run(30); print(f'half of the cartridge missing: {ram[0x1B75]}, MSU-1: {ram[0x1B52]}, {av.fps:.2f} pictures and {av.rate:.0f} sound values a second'); bad = 0
 for n in pieces:
-    ram[0x1B53] = n; ram[0x1B5B] = 3; ram[0x1B5C] = 0; ram[0x1B5A] = 1; l0 = ram[0x1B74]; sound.clear(); run(720); s = np.concatenate(sound).reshape(-1, 2); m = s.mean(1)
+    ram[0x1B53] = n; ram[0x1B5B] = 3; ram[0x1B5C] = 0; ram[0x1B5A] = 1; l0 = ram[0x1B74]; sound.clear(); run(int(float(os.getenv('SECS', '12')) * 60)); s = np.concatenate(sound).reshape(-1, 2); m = s.mean(1)
     with wave.open(f'{out}/snes9x_{n}.wav', 'wb') as g: g.setnchannels(2); g.setsampwidth(2); g.setframerate(round(av.rate)); g.writeframes(s.astype('<i2').tobytes())
     o = np.fromfile(os.path.expanduser(os.environ.get('YS_HOME', '~/ys') + f'/msu/ys-snes-{n}.pcm'), '<i2', offset=8).reshape(-1, 2).astype(float).mean(1)[:44100 * 14]; A, B = bands(m, av.rate), bands(o, 44100); best = -1
     for k in range(-10, 30):

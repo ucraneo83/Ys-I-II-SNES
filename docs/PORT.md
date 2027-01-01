@@ -150,6 +150,8 @@ The translator only follows code that something leads to. Three lists feed it: t
 and, found late, **parameters 11-12: what happens when he is spoken to**), and tables of tasks. A hole stops the game (`Trap`) only when a player gets there, so:
 `port/scan_code.sh` marks every instruction of Ys I that really ran in the 40 recordings, `port/untranslated.py` lists what of it is not translated.
 Result 2026-12-26: in the areas nothing but the boss's own mask clearing (A12:7352) and the sounds.
+For Ys II (2027-01-01) the same scan with its own lists (`ii/build/logic.json`, `hooks2.txt`) finds only pieces written anew for the SNES; it covers the recorded half of the scenes. For all 48 scenes, recorded or not: `test/people_check.py`: 215 people and things,
+30 conversations and 55 places, every routine translated (a list with one taken out is noticed). The houses (scenes 48 to 56) are not in its list; nobody has been spoken to there by it.
 Picture sets that an area loads by itself must be in `data2.bin`: `port/conv_logic.py` finds them by the code that names them (two patterns); a missing one stops at PackSize.
 
 ## How to add a piece that is skipped

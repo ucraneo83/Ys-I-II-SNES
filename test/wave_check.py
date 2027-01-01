@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""wave_check.py DIR PIECE ...   recordings of the CD's pieces (snes9x_run.py: snes9x_N.wav) against the CD, wave by wave: in every half second the best place in the CD's track and how alike the waves are (1 = the same; below 3000 Hz)"""
+"""wave_check.py DIR PIECE ...   recordings of the CD's pieces (snes9x_run.py: snes9x_N.wav) against the CD, wave by wave: in every half second the best place in the CD's track and how alike the waves are (1 = the same; below 3000 Hz). Only for pieces whose drums are not played by the sound chip: those drums are one clean sound each, not the waves of the CD (test/drum_drift.py and tone_check.py for them)"""
 import os, sys, wave
 import numpy as np
 def low(x, r, cut=int(os.environ.get('YS_CUT', '3000'))): n = 1 << int(np.ceil(np.log2(len(x)))); X = np.fft.rfft(x, n); f = np.fft.rfftfreq(n, 1 / r); X[(f > cut) | (f < 40)] = 0; return np.fft.irfft(X, n)[:len(x)]
