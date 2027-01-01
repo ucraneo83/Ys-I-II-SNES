@@ -1,9 +1,9 @@
 """treble.py PIECE [HATS [real]]   the treble of the drums (above 3.5 kHz) out of the CD's recording itself: the sounds return exactly, so each is solved out of all its strokes together (what is not drum cancels out), then
 looked for in what is left, more strokes found, solved again. Start: bass drum and snare (drums_N.npz), and groups of strokes whose waves are alike (hatgr.npz). -> treble_N.npz"""
-import sys, time, numpy as np, soundfile as sf, scipy.signal as ss, scipy.fft as sfft; n = int(sys.argv[1]); t0 = time.time(); from pieces import grid; L, st, ph = grid(n); hop = L / st
+import sys, time, numpy as np, soundfile as sf, scipy.signal as ss, scipy.fft as sfft; n = int(sys.argv[1]); t0 = time.time(); from pieces import grid, WHOLE; L, st, ph = grid(n); hop = L / st
 mx, SR = sf.read(f'in/t{n}.wav', dtype='float32'); hp = ss.butter(6, 3500 / (SR / 2), 'high', output='sos'); LEN = int(.36 * SR); A = 200; y = np.concatenate([ss.sosfiltfilt(hp, mx.mean(1)), np.zeros(LEN)]).astype(np.float32); N = len(y); D = np.load(f'drums_{n}.npz'); F = np.load(f'hat{n}.npy'); Z = np.load(f'hatgr{n}.npz'); LG = Z['LG']; p = F[:, 0].astype(int)
 K = [np.sort(D['p1'] + 60 - A), np.sort(D['p0'] + 60 - A)]; names = ['snare', 'bass drum']
-pick = [Z['gr'][5], Z['gr'][6]] if n == 3 else [g for g in Z['gr'] if (g & ((F[:, 6] > 0) | (F[:, 7] > 0))).sum() < .3 * g.sum()][:2]; print('groups:', [int(g.sum()) for g in Z['gr']], 'hats from', [int(g.sum()) for g in pick])
+pick = [Z['gr'][5], Z['gr'][6]] if n == 3 and n not in WHOLE else [g for g in Z['gr'] if (g & ((F[:, 6] > 0) | (F[:, 7] > 0))).sum() < .3 * g.sum()][:2]; print('groups:', [int(g.sum()) for g in Z['gr']], 'hats from', [int(g.sum()) for g in pick])
 for g in pick:                                      # the two groups on the off-beats: the hi-hats; the others were the ring of the snare
     i = np.flatnonzero(g); j = i[np.argmax(Z['R'][np.ix_(i, i)].sum(0))]; K.append(np.sort(p[i] + LG[i, j] * (i != j) - A - 200)); names.append(f'hat {len(K) - 2}')
 K = [k[(k > 0) & (k < N - LEN)] for k in K]; G = [np.ones(len(k), np.float32) for k in K]; t = np.arange(LEN) / SR; brake = .03 + .5 * np.clip((t - .16) / .2, 0, 1) ** 2

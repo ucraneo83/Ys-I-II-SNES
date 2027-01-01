@@ -4,7 +4,8 @@ import sys, numpy as np, soundfile as sf
 n, pre = int(sys.argv[1]), sys.argv[2]; x, SR = sf.read(f'sep/{pre}{n}_drums.wav', dtype='float32'); m = x.mean(1).astype(np.float64); Z = np.load('strokes.npz'); K = [Z[k] for k in Z.files if k.startswith(f'{n}_')]; A = 60; LEN = int(.40 * SR)
 P = [p[(p > A) & (p < len(m) - 10)] - A for p in K]; y = np.concatenate([m, np.zeros(LEN)]); t = np.arange(LEN) / SR
 import scipy.signal as ss
-if n == 3:                                                              # a kind that holds two sorts of strokes (bass drum and snare are alike in the depth): apart by their middle and treble
+from pieces import WHOLE
+if n == 3 and n not in WHOLE:                                                              # a kind that holds two sorts of strokes (bass drum and snare are alike in the depth): apart by their middle and treble
     bd = [ss.sosfiltfilt(ss.butter(4, [u / (SR / 2), v / (SR / 2)], 'band', output='sos'), y) for u, v in ((60, 250), (900, 3500), (5000, 14000))]; Q_ = []
     for k, p in enumerate(P):
         F_ = np.log(np.stack([[np.sqrt((b[q + 30:q + 30 + int(.05 * SR)] ** 2).mean()) + 1e-5 for b in bd] for q in p])); T_ = F_[:, 1:] - F_[:, :1] * .3; c = np.stack([np.percentile(T_, 15, 0), np.percentile(T_, 85, 0)])

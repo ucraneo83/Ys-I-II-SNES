@@ -21,7 +21,7 @@ Good to know:
 * You see 256 of the original's 288 dots in width, at the original size. The rest of the screen is a larger status area.
 * The CD's music is mono and compressed, in Book II more tightly than in Book I.
 * The drums of the looped songs can be played by the sound chip itself, which brings back much of the treble that the compression loses. What that needs (the drum sounds and every stroke) is taken out of the CD's recordings, so it is not in this repository; the build leaves the drums out and says so.
-  The programs that make them are in `tools/drums`, step by step so far; one command for your own disc is being prepared, see [docs/BUILD.md](docs/BUILD.md). `tools/drumpack.py` puts the finished drums of a game into one file for your own further builds; like the ROM it contains the game's music and is not for passing on.
+  One command makes them from your own disc: `tools/drums/make_drums.sh`, see [docs/BUILD.md](docs/BUILD.md). `tools/drumpack.py` puts the finished drums of a game into one file for your own further builds; like the ROM it contains the game's music and is not for passing on.
 * The busiest scenes run slower than full speed, most of all the top of the belfry in Book II: about 50 steps a second instead of 60. The bosses run at 53 to 60.
 * Spoken scenes that have no text in the original have none here either.
 * Fights, prices and experience are the original's.

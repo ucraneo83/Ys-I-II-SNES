@@ -13,7 +13,7 @@ it and is not for passing on.
 | [YsRecomp](https://github.com/Fabiano-Gelain/YsRecomp) | Fabiano Gelain | MIT | its recorded play sessions of the original are our reference in the tests; first knowledge of the program's structure |
 | PVSnesLib (and the WLA DX assembler that comes with it) | their authors | their own (`pvsneslib_license.txt`, WLA DX) | assembler and linker; no library code is in the ROM |
 | Mesen 2 | its authors | GPL-3.0 | emulator that runs the tests; its emulation of the sound chip plays the drums while `tools/drums` makes them; not part of the ROM |
-| [Demucs](https://github.com/adefossez/demucs) and its model `htdemucs` | Alexandre Défossez and others | MIT (the program) | takes the drums out of the CD's songs (`tools/drums/sepall.py`); run as a tool on the builder's own recordings, neither is part of this project or of the ROM |
+| [Demucs](https://github.com/adefossez/demucs) and its model `htdemucs` | Alexandre Défossez and others | MIT (the program) | takes the drums out of the CD's songs (`tools/drums/separate.py`); run as a tool on the builder's own recordings, neither is part of this project or of the ROM |
 
 They are installed separately, are not part of this folder, and keep their licences and notices. Whoever passes on parts of them has to
 pass on their licence as well.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # the SNES sound chip of Mesen 2 alone, as a program: dspplay ARAM.bin EVENTS.txt SECONDS OUT.s16   (EVENTS: sample number, register, value, in order; 32000 samples a second, stereo). A local test tool, not distributed (Mesen: GPL 3)
 export YSD=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) YS_HOME=${YS_HOME:-$HOME/ys}
-N=$YSD/work/drums; B=$YS_HOME/notes2; mkdir -p $B/stub/SNES $B/stub/Shared $B/stub/Utilities; cd $B
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); B=${YS_CHIP:-$YS_HOME/notes2}; M=${YS_MESEN:-$HOME/emu/Mesen2}; mkdir -p $B/stub/SNES $B/stub/Shared $B/stub/Utilities; cd $B
 cat > stub/pch.h <<'C'
 #pragma once
 #include <cstdint>
@@ -59,5 +59,5 @@ int main(int c, char** v) {
   for (long i = 0; i < n; i++) { int q = 0; while (more && t <= i && q++ < 64) { dsp.Write(r, x); more = fscanf(f, "%ld %d %d", &t, &r, &x) == 3; } dsp.ResetOutput(); for (int k = 0; k < 32; k++) dsp.Exec(); fwrite(dsp.GetSamples(), 2, 2, o); }
   fclose(o); return 0; }
 C
-S=~/emu/Mesen2/Core; mkdir -p src/SNES; cp -r $S/SNES/DSP src/SNES/; rm -f src/SNES/DSP/*.o
-g++ -O2 -w -std=c++17 -Istub -Isrc main.cpp src/SNES/DSP/Dsp.cpp src/SNES/DSP/DspVoice.cpp -o dspplay 2>&1 | head -20; ls -la dspplay
+S=$M/Core; mkdir -p src/SNES; cp -r $S/SNES/DSP src/SNES/; rm -f src/SNES/DSP/*.o
+g++ -O2 -w -std=c++17 -Istub -Isrc main.cpp src/SNES/DSP/Dsp.cpp src/SNES/DSP/DspVoice.cpp -o dspplay && gcc -O2 -w "$HERE/brr.c" -lm -o brr
