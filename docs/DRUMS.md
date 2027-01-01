@@ -140,7 +140,7 @@ $5800 on); chunks of 30 blocks; dividers 12 to 17, so the correction of the cloc
 * `tools/drumpack.py pack 1|2 FILE.drums`: what a build needs of `~/ys/drums` or `~/ys/drums2` (sounds, strokes, the packed recordings without their drums) in one file, 2.7 MB for Ys I and 3.2 MB for Ys II. Put into `~/ys` as `Ys Book I.drums` / `Ys Book II.drums`, `tools/build.sh` and
   `tools/build2.sh` unpack it by themselves if the material is missing; the separation (Demucs) and everything after it is not needed then. `unpack` never replaces other drums that are there.
 * A pack is made from the disc's own music: private like the ROM, kept with it in Laniker, never in the repository. Whoever builds from the public source without a pack gets the songs as recordings, or makes the drums from the own disc with `tools/drums`.
-* `test/drumpack_check.sh [BUILD]` (4 s): unpacked files byte for byte, damaged packs refused, Ys I's drums built from the pack alone as in BUILD. A whole build of both games from the public source with nothing but the packs gives the released FA2D9B7A and AA5054B4 byte for byte (2026-12-31, 22:14).
+* `test/drumpack_check.sh [BUILD]` (4 s): unpacked files byte for byte, damaged packs refused, Ys I's drums built from the pack alone as in BUILD. A whole build of both games from the public source with nothing but the packs gives the released 3BCC3118 and 1546CCB3 byte for byte (2027-01-01, 06:05).
 
 ## Hi-hats that came and went (2027-01-01; the maintainer: songs 12 and 16 have a "weird" hi-hat sometimes)
 * `treble.py` finds sounds that return exactly, five hi-hats at most. Song 12 has more kinds than that, song 16 soft ones between the snares: in 12 219 of 342 strokes of the separated drums (8 to 13 kHz) were not played, in 16 31 of 273. And some sounds were none: in 12 a "hi-hat" between the
@@ -148,6 +148,7 @@ $5800 on); chunks of 30 blocks; dividers 12 to 17, so the correction of the cloc
 * `soft.py`, after `instem.py`: throws out strokes the separated drums do not have and trebles that swell up late, gives every stroke that nobody plays the nearest sound (the known hi-hats, and two to four cut from the separated drums as they are), and sets each as loud as it is there.
 * Missing strokes before and after: 8: 22 and 0 of 209; 9: 12 and 3 of 119; 11: 2 and 0 of 97; 12: 219 and 10 of 342; 13: 8 and 0 of 124; 14: 71 and 2 of 238; 15: 119 and 17 of 311; 16: 31 and 0 of 273; 17: 12 and 5 of 208; 19: 141 and 1 of 264; 20: 158 and 5 of 671. The maintainer heard 12, 16, 19 and 20: "Better".
   Not used: 7 and 10 (no gain), 4 (loses treble), 3 and 5 (approved as they are).
+* In the builds 3BCC3118 and 1546CCB3: all 17 songs in step; every sound of all areas of Ys II but for three pictures of effect 19 in 44 and 4C (a fast falling tone, 4 to 5 % off for 1/60 s; the same on the builds before); eight stretches with these songs as played, 62 pictures clean.
 * `finish.sh`: how strong the drums are against the recording is now taken from their part below 3 kHz (0.84 to 0.92, song 17 1.13). By the whole it came out between 0.5 and 1.05, because a hi-hat that is only like the CD's counts for nothing when waves are compared.
 * "+10 ms beside the music" for song 12 (see the section on the drift) was the false hi-hat after all, not another instrument: it is 0 now.
 
